@@ -1,13 +1,13 @@
-import { CFG, URL_GAME } from './config.js?v=14';
-import { Game } from './game.js?v=14';
-import { load } from './figure.js?v=14';
-import { Stage } from './scene.js?v=14';
-import { pilot, snap, film, Compare } from './replay.js?v=14';
-import { Eyes } from './eyes.js?v=14';
-import { step as guideStep, hold as guideHold, TAUGHT } from './guide.js?v=14';
-import { songFor } from './music.js?v=14';
-import { Ads } from './ads.js?v=14';
-import * as snd from './sound.js?v=14';
+import { CFG, URL_GAME } from './config.js?v=15';
+import { Game } from './game.js?v=15';
+import { load } from './figure.js?v=15';
+import { Stage } from './scene.js?v=15';
+import { pilot, snap, film, Compare } from './replay.js?v=15';
+import { Eyes } from './eyes.js?v=15';
+import { step as guideStep, hold as guideHold, TAUGHT } from './guide.js?v=15';
+import { songFor } from './music.js?v=15';
+import { Ads } from './ads.js?v=15';
+import * as snd from './sound.js?v=15';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -43,7 +43,7 @@ const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" 
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
 const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=14`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=15`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -67,7 +67,7 @@ async function setLang(l) {
 }
 
 const LOOK = ['side', 'back', 'own'], viewName = () => { $('viewBtn').textContent = tx['y' + (1 + LOOK.indexOf(ui.look))]; };
-const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; $('moreBtn').textContent = tx.k9; $('showBtn').textContent = tx.d0; $('dayBtn').textContent = tx.d1; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
+const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; $('moreBtn').textContent = tx.k9.replace('もっと', 'もっと\u200b'); $('showBtn').textContent = tx.d0; $('dayBtn').textContent = tx.d1; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
 
 // ---- 遊びの出来事
 const buzz = p => { if (vib && navigator.vibrate) try { navigator.vibrate(p); } catch { } };

@@ -1,6 +1,6 @@
 // はじめての案内。動きごとに時間を止め、正しい指の動きを待つ。
 // step は [出す文, 時間を止めるか] を返す。文は、あそびかたの説明か、短い合図
-import { CFG } from './config.js?v=14';
+import { CFG } from './config.js?v=15';
 
 const T = CFG.tuck, Y = CFG.layout, SOON = .45;
 export const TAUGHT = ['bridge', 'hand', 'tuck', 'round', 'layout', 'twist', 'kick', 'macaco'];

@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=14';
-import { CFG } from './config.js?v=14';
-import { com, clamp, lerp } from './body.js?v=14';
-import { guidePoint, SPOT } from './game.js?v=14';
+import { Figure, skinMat } from './figure.js?v=15';
+import { CFG } from './config.js?v=15';
+import { com, clamp, lerp } from './body.js?v=15';
+import { guidePoint, SPOT } from './game.js?v=15';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -299,7 +299,7 @@ export class Stage {
     this.start.visible = tr && st !== 'down' && !g.stroke.length; this.run.visible = tr && !g.stroke.length;
     if (tr) { const b = ui.calm ? 1 : 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.el); this.run.position.set(x, y, .3); }
     this.spot.position.x = kk ? CFG.kick.x : mc ? CFG.macaco[st === 'msq' ? 'one' : 'two'] : st === 'support' ? g.lx : SPOT; if (st === 'wait') this.spot.visible = true;
-    const on = g.stroke.length > 1 && !ui.title && (!ln || st === 'takeoff' || st === 'flip' || st === 'over' || st === 'mair'); this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
+    const on = g.stroke.length > 1 && !ui.title && (!ln || st === 'takeoff' || st === 'flip' || st === 'over' || st === 'mair'); this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : st === 'done' ? 0 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる。終わったら消す
 
     // ブリッジ：止めている間、指の所の輪が満ちていく
     if (!ui.title && ((bd && st === 'still') || (kk && (st === 'stand' || (st === 'stay' && !g.res.stay))))) { const [cx, cy] = g.rest0, n = 49, k = Math.max(1, Math.ceil(g.wait2 * 48)), at = i => { const a = (90 - i * 7.5) * D; return [cx + Math.cos(a) * .17, Math.max(.17, cy) + Math.sin(a) * .17]; }; this.ring.mesh.visible = this.zoneArc.mesh.visible = true; this.ring.set(Array.from({ length: n }, (_, i) => at(i)), .02, .32); this.zoneArc.set(Array.from({ length: 24 }, (_, i) => at(k * i / 23)), .04, .33); }
