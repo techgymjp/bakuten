@@ -28,7 +28,7 @@
 <link rel="modulepreload" href="vendor/three.min.js">
 <meta name="apple-mobile-web-app-title" content="バク転・バク宙">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"バク転・バク宙","alternateName":"Back Handspring & Backflip","url":"https://techgymjp.github.io/bakuten/","image":"https://techgymjp.github.io/bakuten/img/ogp4.jpg","description":"指1本で、バク転とバク宙の動きの順番をたどるゲーム。Trace the real order of a back handspring and a backflip with one finger.","genre":"Sports","gamePlatform":["Web browser","Android"],"applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"inLanguage":["ja","en","es","pt","de","fr","it","ko","zh-TW","id","ru","vi","tr","th","ar","hi","bn","ur","sw","ta"],"publisher":{"@type":"Organization","name":"TechGYM"}}</script>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="title">
 <canvas id="view"></canvas>
@@ -45,7 +45,9 @@
   <div class="menu">
     <div id="load"><i></i></div>
     <div class="row two"><button id="start" class="big" disabled></button><button id="start1" class="big later" hidden></button></div>
-    <div id="cut" class="row two" hidden><button id="start2" class="big"></button><button id="revBtn" class="sub" disabled></button></div>
+    <div id="cut" class="row two" hidden><button id="start2" class="big"></button><button id="moreBtn" class="big"></button></div>
+    <div class="row two later" hidden><button id="showBtn" class="sub gold"></button><button id="dayBtn" class="sub gold"></button></div>
+    <button id="revBtn" class="sub later" hidden disabled></button>
     <div class="row"><button id="howBtn" class="sub" data-t="how"></button><button id="setBtn" class="sub" data-t="set"></button></div>
   </div>
 </main>
@@ -71,17 +73,26 @@
   <div id="faults"><button></button><button></button><button></button><button></button></div>
   <p data-t="teach"></p>
   <h3 data-t="z0"></h3><p data-t="z1"></p><div class="pair" id="eyesOf"><button data-k="hand" data-t="k1"></button><button data-k="tuck" data-t="k2"></button></div>
-  <h3 data-t="y0"></h3><div class="pair" id="modelOf"><button data-k="bridge" data-t="k0"></button><button data-k="hand" data-t="k1"></button><button data-k="tuck" data-t="k2"></button></div>
+  <h3 data-t="y0"></h3><div class="pair" id="modelOf"><button data-k="bridge" data-t="k0"></button><button data-k="hand" data-t="k1"></button><button data-k="tuck" data-t="k2"></button></div><div class="pair many" id="moreModel"></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
 
-<dialog id="notice"><p class="main" data-t="notice"></p><ul id="safe"><li data-t="w1"></li><li data-t="teach"></li><li data-t="w2"></li><li data-t="w4"></li><li data-t="w5"></li></ul><button id="ok" class="big" data-t="ok"></button></dialog>
+<dialog id="hard"><h2 data-t="k9"></h2><p data-t="w7"></p><div id="more"></div><button class="sub" data-a="close" data-t="close"></button></dialog>
+
+<dialog id="show"><h2 data-t="d0"></h2><p data-t="d2"></p><ol id="act"></ol><p id="sec" dir="ltr"></p><div class="pair many" id="parts"></div><button id="actDel" class="link" data-t="d3"></button>
+  <div class="row"><button id="actGo" class="big" data-t="start"></button><button class="sub" data-a="close" data-t="close"></button></div></dialog>
+
+<dialog id="day"><h2 data-t="d1"></h2><p id="dayName"></p><p id="dayLeft" dir="ltr"></p><p data-t="d4"></p><p id="dayEnd" data-t="d5" hidden></p>
+  <div class="row"><button id="dayGo" class="big" data-t="start"></button><button class="sub" data-a="close" data-t="close"></button></div></dialog>
+
+<dialog id="notice"><p class="main" data-t="notice"></p><p id="w7" data-t="w7" hidden></p><ul id="safe"><li data-t="w1"></li><li data-t="teach"></li><li data-t="w2"></li><li data-t="w4"></li><li data-t="w5"></li></ul><button id="ok" class="big" data-t="ok"></button></dialog>
 
 <dialog id="how">
   <h2 data-t="how"></h2>
   <h3 data-t="k0"></h3><ol id="steps0"></ol>
   <h3 data-t="k1"></h3><ol id="steps"></ol>
   <h3 data-t="k2"></h3><ol id="steps2"></ol>
+  <h3 data-t="k9"></h3><ul class="hardHow"><li data-t="i1"></li><li data-t="i2"></li><li data-t="i3"></li><li data-t="i4"></li></ul>
   <p data-t="h8"></p><p data-t="h7"></p><p id="pc" data-t="pc" hidden></p>
   <h3 data-t="w0"></h3><p class="care" data-t="notice"></p>
   <ul><li data-t="w1"></li><li data-t="teach"></li><li data-t="w2"></li><li data-t="w3"></li><li data-t="w4"></li><li data-t="w5"></li></ul><p class="small" data-t="w6"></p>
@@ -94,6 +105,7 @@
   <label class="line"><span data-t="y5"></span><select id="who"></select></label>
   <label class="line"><span id="lvHandT"></span><select id="lvHand"></select></label>
   <label class="line"><span id="lvTuckT"></span><select id="lvTuck"></select></label>
+  <label class="line"><span id="lvHardT"></span><select id="lvHard"></select></label>
   <label class="line"><span data-t="sound"></span><input type="checkbox" id="sound"></label>
   <label class="line"><span data-t="bgm"></span><input type="checkbox" id="bgm"></label>
   <label class="line" id="vibLine"><span data-t="vib"></span><input type="checkbox" id="vib"></label>
@@ -110,6 +122,6 @@
   <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button><a id="ssave" download="bakuten.jpg" data-t="xs"></a></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
-<script type="module" src="js/main.js?v=7"></script>
+<script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

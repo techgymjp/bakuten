@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { clamp, lerp } from './body.js?v=7';
+import { clamp, lerp, ease } from './body.js?v=8';
 
 // 人の形。CC0 の人体データ（assets/*.bin）を、横から見た骨組みに合わせて動かす。
 // 首も頭も1枚の皮膚でつながっているので、ずれない。
@@ -8,7 +8,7 @@ const sub = (a, b) => V().subVectors(a, b), mixV = (a, b, t) => V().lerpVectors(
 const xy = (p, z = 0) => V(p[0], p[1], z);
 
 export async function load(name) {
-  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=7`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
+  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=8`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
   const [bin, img] = await Promise.all([get('bin').then(r => r.arrayBuffer()), get('webp').then(r => r.blob()).then(picture)]);
   const hl = new DataView(bin).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, hl))), n = h.n; let o = 4 + hl;
   const take = (A, k) => { const a = new A(bin, o, k); o += a.byteLength; return a; };
@@ -86,25 +86,31 @@ export class Figure {
   }
   // 本人の目線の時は、自分の頭と首を描かない
   behead() { const a = this.bones[this.ix.s3].matrixWorld; for (const b of ['head', 'neck']) this.bones[this.ix[b]].matrixWorld.copy(a).scale(S1.set(1e-4, 1e-4, 1e-4)).setPosition(this.sp3.x, this.sp3.y, this.sp3.z); this.sk.update(); }
-  done() { this.sk.needsUpdate = true; }
+  done(M0) { if (M0) { for (const b of this.bones) b.matrixWorld.premultiply(M0); this.sp3 = this.sp3.clone().applyMatrix4(M0); } }
 
   // 主人公。横から見た骨組み j（+x が前）に合わせる
   side(j, g) {
     const Q = g.q, sp = j.sp.map(p => xy(p)), an = i => Q[0] + Q[1] * i / 3, up = a => V(Math.cos((a + 90) * D), Math.sin((a + 90) * D)), fw = a => V(Math.cos(a * D), Math.sin(a * D)), Z = V(0, 0, 1);
+    const w3 = g.tw, tm = this.tm = w3 ? new T.Matrix4().makeTranslation(w3.x, w3.y || 0, 0).multiply(new T.Matrix4().makeRotationAxis(w3.v ? V(0, 1, 0) : V(Math.cos(w3.d * D), Math.sin(w3.d * D), 0), w3.a * D)).multiply(new T.Matrix4().makeTranslation(-w3.x, -(w3.y || 0), 0)) : null, inv = tm && g.hw ? tm.clone().invert() : null;
     this.sp3 = sp[3]; const T1 = j.T, ha = T1 + Q[6];
     this.spine(sp, [0, 1, 2, 3].map(i => up(an(i))), [0, 1, 2, 3].map(i => fw(an(i))), up(T1 + Q[6] * .45), up(ha), fw(ha));
     const pq = Figure.q(up(an(0)), fw(an(0))), cq = Figure.q(up(T1), fw(T1)), low = clamp((.34 - j.an[1] + (g.gy ? g.gy(j.an[0]) : 0)) / .12), fd = ((j.fd + 180) % 360 + 360) % 360 - 180, tb = clamp(-fd, 0, 58) * low * .9;
     const fq = Figure.q(up(j.fd), fw(j.fd)), A = Q[4], arm = j.arm - Q[5], ab = lerp(j.arm, 360, g.flat), lift = clamp((A - 70) / 110) * 26, hug = g.st === 'flip' && g.fl ? g.fl.c : 0; // 抱える時は、手をすねに寄せる
     for (const [s, e] of [['L', -1], ['R', 1]]) {
-      const w = .098 * e, ka = Q[3], sa = an(0) - 90 + Q[2];
-      this.leg(s, xy(j.sp[0], w), xy(j.kn, .1 * e), xy(j.an, .098 * e), fw(sa + 90), pq, fq, tb);
+      const w = .098 * e, sa = an(0) - 90 + Q[2]; let sl = (g.split || 0) * e;
+      if (sl || g.spread) { // 脚を前後、左右に開く
+        const so = Math.sin((g.spread || 0) * D) * e, co = Math.cos((g.spread || 0) * D), h0 = xy(j.sp[0], w), leg = (o, a, l) => o.clone().add(V(Math.cos(a * D) * co * l, Math.sin(a * D) * co * l, so * l)), k0 = leg(h0, sa + sl, .42), a0 = leg(k0, sa + sl - Q[3], .42);
+        this.leg(s, h0, k0, a0, fw(sa + sl + 90), pq, Figure.q(up(j.fd + sl), fw(j.fd + sl)), 0);
+      } else this.leg(s, xy(j.sp[0], w), xy(j.kn, .1 * e), xy(j.an, .098 * e), fw(sa + 90), pq, fq, tb);
       const s0 = xy(j.sh, .178 * e).addScaledVector(up(T1), lift * .0008 - .012), el = xy(j.el, .2 * e), wr = xy(j.wr, lerp(.178, .135, hug) * e); wr.y -= .006 * g.flat;
+      if (g.hw) { // ロンダート：手を、床の1と2の場所に着けたままにする
+        const to = V(g.lx + e * .2, .04, 0); if (inv) to.applyMatrix4(inv); wr.lerp(to, ease(g.hw)); const d = Math.min(.5, s0.distanceTo(wr)), m = mixV(s0, wr, .5), q = Math.sqrt(Math.max(0, .26 ** 2 - (d / 2) ** 2)); m.add(V(0, 0, e * q)); el.lerp(m, ease(g.hw)); }
       // 肩の半分の向きは、腕を上げた角度の半分。真上まで上げても裏返らない
       const hf = Figure.q(V(Math.cos((T1 + 90 + A / 2) * D), Math.sin((T1 + 90 + A / 2) * D), e * .3), fw(T1 + A / 2));
       const d = fw(ab + 5 * g.flat).negate(), fl = g.flat, palm = V(Math.sin(ab * D) * (1 - fl), -Math.cos(ab * D) * (1 - fl) - fl * .98, 0), side = V(0, 0, -e * (1 - fl) * clamp(1 - A / 90)); // 下ろした腕は手のひらが内側
       this.arm(s, s0, el, wr, fw(arm + 90), hf, Figure.q(d, palm.add(side).lerp(V(0, 0, -e), hug * .75).normalize()), lerp(8, -11, fl) + hug * 34, cq, lift);
     }
-    this.done();
+    this.done(tm);
   }
 
   // 先生。正面(+z)を向いて立つ

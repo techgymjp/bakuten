@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=7';
-import { CFG } from './config.js?v=7';
-import { com, clamp, lerp } from './body.js?v=7';
-import { guidePoint, SPOT } from './game.js?v=7';
+import { Figure, skinMat } from './figure.js?v=8';
+import { CFG } from './config.js?v=8';
+import { com, clamp, lerp } from './body.js?v=8';
+import { guidePoint, SPOT } from './game.js?v=8';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -67,13 +67,13 @@ function floor(g, w, h) {
   grain(g, 0, 0, w, h, 1100, true); grain(g, 0, 0, w, h, 450, false);
 }
 // ワックスのかかった床。視線の跳ね返る先（壁、窓、マットの横）を計算して映す
-function floorMat(map, wl) {
+function floorMat(map, wl, ox) {
   const m = new T.MeshBasicMaterial({ map });
   m.onBeforeCompile = s => {
-    s.uniforms.uWall = { value: wl }; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    s.fragmentShader = 'varying vec3 vW; uniform sampler2D uWall;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+    s.uniforms.uWall = { value: wl }; s.uniforms.uOx = ox; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = 'varying vec3 vW; uniform sampler2D uWall; uniform float uOx;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 d = normalize(vW - cameraPosition), R = vec3(d.x, -d.y, d.z); float lum = dot(diffuseColor.rgb, vec3(.33)); R.y += (lum - .4) * .012; R.x += (lum - .4) * .01;
-      float z1 = R.z < 0. ? ${WALL.toFixed(1)} : 5.4, t = min((z1 - vW.z) / (abs(R.z) < .02 ? (R.z < 0. ? -.02 : .02) : R.z), 40.); vec3 Q = vW + R * t; vec2 q = vec2(clamp((Q.x + 10.) / 18., .02, .98), clamp((Q.y - vW.y) * 2.3 / 9., 0., .99));
+      float z1 = R.z < 0. ? ${WALL.toFixed(1)} : 5.4, t = min((z1 - vW.z) / (abs(R.z) < .02 ? (R.z < 0. ? -.02 : .02) : R.z), 40.); vec3 Q = vW + R * t; vec2 q = vec2(clamp((Q.x + uOx + 10.) / 18., .02, .98), clamp((Q.y - vW.y) * 2.3 / 9., 0., .99));
       vec3 rf = texture2D(uWall, q, 2.6).rgb * .75 + texture2D(uWall, q, 4.4).rgb * .25;
       if (vW.z > ${MAT_Z.toFixed(2)} && R.z < 0.) { float y = R.y * (vW.z - ${MAT_Z.toFixed(2)}) / -R.z; rf = mix(vec3(.045, .2, .42), rf, smoothstep(.26, .34, y)); }
       rf = mix(rf, vec3(dot(rf, vec3(.3, .5, .2))), .35); float fr = clamp(.08 + .55 * pow(1. - R.y, 3.2), 0., .42); outgoingLight = outgoingLight * (1. - fr * .55) + (rf * rf * vec3(1.02, .98, .9)) * fr * 1.5;
@@ -82,12 +82,12 @@ function floorMat(map, wl) {
   return m;
 }
 // 本物の鏡。部屋を鏡の向こう側から描いた絵を貼る。わずかに青く、板の境目が光る
-function mirrorMat(rt, tm) {
+function mirrorMat(rt, tm, ox) {
   const m = new T.MeshBasicMaterial({ map: rt.texture });
   m.onBeforeCompile = s => {
-    s.uniforms.uTM = { value: tm }; s.vertexShader = 'uniform mat4 uTM; varying vec4 vP; varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz; vP = uTM * vec4(vW, 1.);');
-    s.fragmentShader = 'varying vec4 vP; varying vec3 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `
-      float px = fract((vW.x + 10.) / 2.) * 2., e = min(px, 2. - px), y = vMapUv.y; vec2 uvp = vP.xy / vP.w; uvp.x += (1. - smoothstep(.012, .03, e)) * .004;
+    s.uniforms.uTM = { value: tm }; s.uniforms.uOx = ox; s.vertexShader = 'uniform mat4 uTM; varying vec4 vP; varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz; vP = uTM * vec4(vW, 1.);');
+    s.fragmentShader = 'varying vec4 vP; varying vec3 vW; uniform float uOx;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      float px = fract((vW.x + uOx + 10.) / 2.) * 2., e = min(px, 2. - px), y = vMapUv.y; vec2 uvp = vP.xy / vP.w; uvp.x += (1. - smoothstep(.012, .03, e)) * .004;
       vec3 c = texture2D(map, uvp).rgb; c = c * vec3(.86, .925, .93) + vec3(.012, .022, .026);
       c += (.03 + .05 * y) * smoothstep(.12, 0., abs(fract(px * .5 + y * .22) - .45)) ; // うすい照り
       c = mix(c, vec3(.93, .97, .98), .55 * (smoothstep(.016, .02, e) - smoothstep(.026, .032, e))); c *= .35 + .65 * smoothstep(.002, .009, e);
@@ -134,14 +134,14 @@ export class Stage {
     // 本物の影。体が自分にも、マットや先生にも影を落とす
     this.sun = sun; sun.castShadow = true; this.r.shadowMap.enabled = true; this.r.shadowMap.type = light ? 1 : 2;
     sun.shadow.mapSize.set(light ? 1024 : 2048, light ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -2.1, right: 2.1, top: 2.3, bottom: -1.7, near: 1, far: 14 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .018; sun.shadow.radius = 3;
-    this.bars = []; const env = this.env = new T.Object3D(); s.add(env);
+    this.uox = { value: 0 }; this.ox = 0; this.bars = []; const env = this.env = new T.Object3D(); s.add(env);
     const add = (geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); env.add(o); return o; };
     const wt = canvas(tex, tex / 2, wall), wl = add(new T.PlaneGeometry(18, 9), new T.MeshBasicMaterial({ map: wt, depthWrite: false }), -1, 4.2, WALL); wl.renderOrder = -3;
     for (const [y, h, col] of [[.86, .05, '#e3bd8b'], [.838, .016, '#b98d5b']]) { add(new T.BoxGeometry(18, h, .04), new T.MeshBasicMaterial({ color: col }), -1, y, WALL + .12); }; // 手すり
-    const fl = add(new T.PlaneGeometry(18, 9), floorMat(canvas(1024, 512, floor), wt), -1, -.3, 1); fl.rotation.x = -Math.PI / 2;
+    const fl = add(new T.PlaneGeometry(18, 9), floorMat(canvas(1024, 512, floor), wt, this.uox), -1, -.3, 1); fl.rotation.x = -Math.PI / 2;
     // 鏡
     this.rt = new T.WebGLRenderTarget(16, 16, { samples: 4 }); this.tm = new T.Matrix4(); this.vc = new T.PerspectiveCamera(); this.bars.push(wl);
-    this.glass = add(new T.PlaneGeometry(18, 2.15), mirrorMat(this.rt, this.tm), -1, -.3 + 1.525, WALL + .01); this.glass.renderOrder = -2;
+    this.glass = add(new T.PlaneGeometry(18, 2.15), mirrorMat(this.rt, this.tm, this.uox), -1, -.3 + 1.525, WALL + .01); this.glass.renderOrder = -2;
     const bk = this.bk = add(new T.PlaneGeometry(18, 9), new T.MeshBasicMaterial({ map: canvas(1024, 512, back) }), -1, 4.2, 5.4); bk.rotation.y = Math.PI; bk.visible = false;
     // 後ろから、本人の目線から見る時だけ出す、両はしの壁と天井
     this.shell = add(new T.PlaneGeometry(9, 9), new T.MeshBasicMaterial({ map: canvas(512, 512, end) }), -10, 4.2, 1); this.shell.rotation.y = Math.PI / 2; const e2 = new T.Mesh(this.shell.geometry, this.shell.material); e2.position.set(0, 0, 18); e2.rotation.y = Math.PI; this.shell.add(e2);
@@ -181,6 +181,9 @@ export class Stage {
     this.start = over(add(new T.CircleGeometry(.1, 28), flat('#fff6e0', .95, true), ...guidePoint(0), .3)); this.start.renderOrder = 6;
     this.run = over(add(new T.CircleGeometry(.055, 20), flat('#fff6e0', .9, true), 0, 0, .3)); this.run.renderOrder = 6;
     this.spot = over(add(new T.CircleGeometry(1, 28), flat('#ffd35c', .85), SPOT, .012, 0)); this.spot.rotation.x = -Math.PI / 2; this.spot.scale.set(.2, .34, 1);
+    const num = n => canvas(128, 128, g => { g.fillStyle = '#ffd35c'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.fillStyle = '#1c2a3d'; g.font = '900 88px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 69); });
+    this.nums = [1, 2].map(n => { const m = flat('#ffffff', 1, true); m.map = num(n); const o = over(add(new T.CircleGeometry(.15, 32), m, CFG.round.x + (n === 1 ? 1 : -1) * CFG.round.gap, .17, .34)); o.renderOrder = 7; o.visible = false; return o; }); // ロンダートの、手を着く順番
+    this.gpL = Object.fromEntries(['layout', 'twist'].map(k => [k, Array.from({ length: 40 }, (_, i) => guidePoint(i / 39, k))]));
     // バク宙：頂点の高さの線と、回転の輪
     this.topBar = over(add(new T.PlaneGeometry(1.5, .03), flat('#ffd35c', .75, true), 0, 0, .24)); this.topBar.renderOrder = 4;
     this.ring = new Ribbon(49, flat('#fff6e0', .4, true)); this.zoneArc = new Ribbon(24, flat('#ffd35c', 1, true)); s.add(this.ring.mesh, this.zoneArc.mesh); this.zoneArc.mesh.renderOrder = 6;
@@ -218,7 +221,7 @@ export class Stage {
   other() {
     const c = this.cam, j = this.j;
     if (this.look === 'back') { c.position.set(this.cx - 7.9, this.dy + 1.25, .9); this.aim = [this.cx, this.dy, -.1]; }
-    else { const a = j.headA * D, f = [Math.cos(a), Math.sin(a)], u = [-f[1], f[0]], e = [j.head[0] + f[0] * .13 + u[0] * .03, j.head[1] + f[1] * .13 + u[1] * .03]; c.position.set(e[0], e[1], 0); c.up.set(u[0], u[1], 0); this.aim = [e[0] + f[0] - u[0] * .12, e[1] + f[1] - u[1] * .12, 0]; c.near = .04; c.fov = this.w < this.h ? 92 : 66; }
+    else { const a = j.headA * D, f = [Math.cos(a), Math.sin(a)], u = [-f[1], f[0]], e = [j.head[0] + f[0] * .13 + u[0] * .03, j.head[1] + f[1] * .13 + u[1] * .03]; c.position.set(e[0], e[1], 0); c.up.set(u[0], u[1], 0); this.aim = [e[0] + f[0] - u[0] * .12, e[1] + f[1] - u[1] * .12, 0]; if (this.me.tm) { const t = new T.Vector3(...this.aim).applyMatrix4(this.me.tm); this.aim = t.toArray(); c.position.applyMatrix4(this.me.tm); c.up.transformDirection(this.me.tm); } c.near = .04; c.fov = this.w < this.h ? 92 : 66; }
     c.updateProjectionMatrix();
   }
   // 主人公を入れ替える
@@ -234,7 +237,9 @@ export class Stage {
   // 補助の段階に合わせて、台と床の高さを変える
   setLevel(g) {
     this.lv = g.level; this.env.position.y = -g.lv.h; this.tops.forEach((t, i) => { if (i) t.o.visible = i === g.level; }); this.top = this.tops[g.level] || this.tops[0];
-    this.sk = g.skill; if (g.skill === 'bridge') { this.guide.set(this.gpB, .1, .3); this.start.position.set(...this.gpB[0], .32); this.spot.position.y = .012; return; }
+    this.guide.mesh.position.set(0, 0, 0); const ln = this.gpL[g.el];
+    this.sk = g.el; if (ln) { this.guide.set(ln, .1, .28); this.start.position.set(...ln[0], .3); return; }
+    if (g.el === 'bridge') { this.guide.set(this.gpB, .1, .3); this.start.position.set(...this.gpB[0], .32); this.spot.position.y = .012; return; }
     this.start.position.set(...this.gp[0], .3); const p = this.gp.slice(0, 39); p.push([SPOT, g.gy(SPOT)]); this.guide.set(p, .1, .28); this.spot.position.y = g.gy(SPOT) + .014; this.spot.rotation.y = this.sh.rotation.y = -Math.atan(g.lv.slope);
   }
   // 手本の体。見くらべの時だけ作る
@@ -244,20 +249,22 @@ export class Stage {
       m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(.08, .63, 1.);'); };
       this.gh = new Figure(this.meA, m); this.gh.mesh.position.z = -.32; this.scene.add(this.gh.mesh);
     }
-    this.gh.mesh.visible = !!g; if (g) this.gh.side(g.j, g);
+    this.gh.mesh.visible = !!g; if (g) this.gh.mesh.position.x = g.ox - this.ox; if (g) this.gh.side(g.j, g);
   }
 
   draw(g, dt, ui) {
-    const bd = g.skill === 'bridge'; if (this.lv !== g.level || this.sk !== g.skill) { this.setLevel(g); ui.snap = true; } this.ghost(ui.ghost);
-    const tk = g.skill === 'tuck'; if (this.tall !== tk) { this.tall = tk; this.resize(); ui.snap = true; }
+    const bd = g.el === 'bridge', dox = g.ox - this.ox; if (dox) { this.ox = this.uox.value = g.ox; this.env.position.x = -g.ox; this.cx -= dox; this.coX -= dox; } // つなげる技では、体ではなく部屋の方をずらす
+    if (this.lv !== g.level || this.sk !== g.el) { const link = this.lv === g.level && dox && g.ei; this.setLevel(g); if (!link) ui.snap = true; } this.ghost(ui.ghost);
+    const tk = g.up2, sq = g.seq.some(e => e === 'tuck' || e === 'layout' || e === 'twist'); if (this.tall !== sq) { this.tall = sq; this.resize(); ui.snap = true; }
     const j = g.j, st = g.st, moved = ['push', 'land'].includes(st) || (st === 'done' && !g.lastFall);
-    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (bd) this.wantX = -.55; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
+    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (st === 'hold' && g.linked) this.wantX = -.3; if (bd) this.wantX = -.55; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
+    if (g.seq.length > 1) { const hw = Math.max(0, 9 - this.vh * this.w / this.h * .5 * (DIST - WALL) / DIST); this.wantX = clamp(this.wantX, -1 - hw - g.ox, -1 + hw - g.ox); } // 壁の端を見せない
     this.panel = st === 'done' ? clamp(ui.sheet - this.ground + .04, 0, .5) : 0; this.sheet = ui.sheet;
     this.j = j; const lk = ui.look || 'side'; if (lk !== this.look) { this.look = lk; this.shell.visible = lk !== 'side'; ui.snap = true; } this.place(ui.snap, dt);
 
     // 沈むマット
     if (g.sink > .001 || this.sunk > .001) {
-      const t = this.top, p = t.p; for (let i = 0; i < p.count; i++) { const dx = p.getX(i) + t.x - g.sinkX, dz = p.getZ(i); p.setY(i, (t.y ? t.y[i] : 0) - g.sink * Math.exp(-(dx * dx) / .16 - (dz * dz) / .14)); }
+      const t = this.top, p = t.p; for (let i = 0; i < p.count; i++) { const dx = p.getX(i) + t.x - g.ox - g.sinkX, dz = p.getZ(i); p.setY(i, (t.y ? t.y[i] : 0) - g.sink * Math.exp(-(dx * dx) / .16 - (dz * dz) / .14)); }
       p.needsUpdate = true; this.sunk = g.sink;
     }
     const cg = com(j), high = clamp(cg[1] / 1.4), gy = g.gy(cg[0]);
@@ -265,7 +272,7 @@ export class Stage {
     this.sun.position.set(this.cx + 2.2, 7, 4.2); this.sun.target.position.set(this.cx, 0, -.2);
 
     // 目盛り
-    const showG = !ui.title && !bd && ['ready', 'hold'].includes(st), fx = x => this.cx + (x - this.cx) * (DIST - MAT_Z) / DIST;
+    const showG = !ui.title && !bd && g.el !== 'round' && ['ready', 'hold'].includes(st), fx = x => g.ox + this.cx + (x - this.cx) * (DIST - MAT_Z) / DIST;
     for (const m of [this.zone, this.rail, this.heel, this.dot, this.dot2, this.plumb, this.core]) m.visible = showG;
     if (showG) {
       const R = g.win, a = fx(-.06 - R.from), b = fx(-.06 - R.to), lo = fx(-.62), hi = fx(tk ? .26 : .2), x = fx(Math.max(-.62, cg[0])), inz = st === 'hold' && g.inZone();
@@ -274,9 +281,9 @@ export class Stage {
       this.core.position.set(cg[0], cg[1], .26); this.plumb.position.set(cg[0], cg[1] / 2, .25); this.plumb.scale.y = cg[1];
     }
     // バク宙の目印
-    const fl = !ui.title && st === 'flip' ? g.fl : null, bar = !ui.title && tk && !!(st === 'takeoff' || (fl && !g.pressed));
+    const fl = !ui.title && st === 'flip' ? g.fl : null, bar = !ui.title && tk && g.el === 'tuck' && !!(st === 'takeoff' || (fl && !g.pressed));
     this.topBar.visible = bar; if (fl) this.topBar.position.set(cg[0], g.top, .24); else if (bar) this.topBar.position.set(cg[0], 1.55, .24);
-    if (fl && !g.pressed) { const near = fl.t > CFG.tuck.waitFrom - .01; this.topBar.scale.y = near ? 2.2 : 1; this.core.visible = true; this.core.position.set(cg[0], cg[1], .3); this.core.scale.setScalar(near ? 1.9 : 1.4); } else this.core.scale.setScalar(1);
+    if (fl && !g.pressed && g.el === 'tuck') { const near = fl.t > CFG.tuck.waitFrom - .01; this.topBar.scale.y = near ? 2.2 : 1; this.core.visible = true; this.core.position.set(cg[0], cg[1], .3); this.core.scale.setScalar(near ? 1.9 : 1.4); } else this.core.scale.setScalar(1);
     const rg = fl && g.pressed; this.ring.mesh.visible = this.needle.visible = !!rg; this.zoneArc.mesh.visible = !!(rg && g.zone && !g.opened);
     if (rg) {
       const at = p => { const a = (p + 90) * D; return [cg[0] + Math.cos(a) * .74, cg[1] + Math.sin(a) * .74]; };
@@ -285,12 +292,14 @@ export class Stage {
       const [x, y] = at(fl.P); this.needle.position.set(x, y, .34); this.needle.scale.setScalar(g.openNow() ? 1.35 : 1);
     }
     // なぞる道
-    const tr = !tk && !ui.title && (bd ? ['ready', 'lift', 'down'].includes(st) && !g.carry : st === 'takeoff' || st === 'air');
-    this.guide.mesh.visible = tr; this.spot.visible = !bd && tr || (!tk && !bd && st === 'support');
+    const ln = this.gpL[g.el], rd = g.el === 'round';
+    this.nums.forEach((o, i) => { o.visible = rd && !ui.title && lk === 'side' && (st === 'ready' || (st === 'rin' && !g.res[i ? 'two' : 'one'])); const next = i ? st === 'rin' && g.p >= CFG.round.two : st === 'ready'; o.material.opacity = next ? 1 : .5; o.scale.setScalar(next && !ui.calm ? 1.12 + .1 * Math.sin(ui.t * 9) : 1); });
+    const tr = ln ? !ui.title && (st === 'takeoff' || (st === 'flip' && !g.res.reach && !g.res.spin)) : !tk && !rd && !ui.title && (bd ? ['ready', 'lift', 'down'].includes(st) && !g.carry : st === 'takeoff' || st === 'air');
+    this.guide.mesh.visible = tr; this.spot.visible = !bd && !ln && tr || (!tk && !bd && !rd && st === 'support'); if (ln) { const l = g.lead; this.guide.mesh.position.set(l && tr ? l.x - ln[0][0] : 0, l && tr ? l.y - ln[0][1] : 0, 0); }
     this.start.visible = tr && st !== 'down' && !g.stroke.length; this.run.visible = tr && !g.stroke.length;
-    if (tr) { const b = ui.calm ? 1 : 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.skill); this.run.position.set(x, y, .3); }
+    if (tr) { const b = ui.calm ? 1 : 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.el); this.run.position.set(x, y, .3); }
     this.spot.position.x = st === 'support' ? g.lx : SPOT; if (st === 'wait') this.spot.visible = true;
-    const on = g.stroke.length > 1 && !ui.title; this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
+    const on = g.stroke.length > 1 && !ui.title && (!ln || st === 'takeoff' || st === 'flip'); this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
 
     // ブリッジ：止めている間、指の所の輪が満ちていく
     if (bd && !ui.title && st === 'still') { const [cx, cy] = g.rest0, n = 49, k = Math.max(1, Math.ceil(g.wait2 * 48)), at = i => { const a = (90 - i * 7.5) * D; return [cx + Math.cos(a) * .17, Math.max(.17, cy) + Math.sin(a) * .17]; }; this.ring.mesh.visible = this.zoneArc.mesh.visible = true; this.ring.set(Array.from({ length: n }, (_, i) => at(i)), .02, .32); this.zoneArc.set(Array.from({ length: 24 }, (_, i) => at(k * i / 23)), .04, .33); }
@@ -298,7 +307,7 @@ export class Stage {
     // 体の線
     const w = [j.wr, j.el, j.sh, ...j.sp.slice(1, 4).reverse(), j.sp[0], j.kn, j.an], P = [];
     for (let i = 0; i < w.length - 1; i++) { P.push(w[i], [(w[i][0] + w[i + 1][0]) / 2, (w[i][1] + w[i + 1][1]) / 2]); } P.push(w[w.length - 1]);
-    this.glow.set(P, .011, .27); this.glow.mesh.visible = !ui.title && lk === 'side'; if (lk !== 'side') this.line.mesh.visible = this.guide.mesh.visible = false;
+    this.glow.set(P, .011, .27); this.glow.mesh.visible = !ui.title && lk === 'side' && !g.tw && !g.split; if (lk !== 'side') this.line.mesh.visible = this.guide.mesh.visible = false;
     if (lk !== 'side') for (const o of [this.ring.mesh, this.zoneArc.mesh, this.needle, this.topBar, this.core, this.run, this.start]) o.visible = false;
     this.reflect(ui); if (lk === 'own') this.me.behead(); this.r.render(this.scene, this.cam);
   }
@@ -315,18 +324,18 @@ export class Stage {
 
   // 先生。奥に立ち、支えが要る時に手を伸ばす
   coach(g, dt) {
-    const on = g.near, back = g.level === 0, near = g.skill === 'bridge' ? g.hip[0] - .12 : clamp(g.hip[0] - .02, -2.5, g.skill === 'tuck' ? -.4 : back ? -.24 : -.7), away = g.level === 3 && !on, want = on ? near : away ? -1.45 : g.st === 'ready' ? -1.25 : clamp(g.hip[0] - .6, -3, -1.15), wz = away ? -1.75 : -.66, wy = away ? -.3 : 0;
+    const on = g.near, back = g.level === 0, near = g.el === 'bridge' ? g.hip[0] - .12 : clamp(g.hx - .02, -2.5, g.up2 ? -.4 : back ? -.24 : -.7), away = g.level === 3 && !on, want = on ? near : away ? -1.45 : g.st === 'ready' ? -1.25 : clamp(g.hx - .6, -3, -1.15), wz = away ? -1.75 : -.66, wy = away ? -.3 : 0;
     this.coX = lerp(this.coX, want, 1 - Math.exp(-dt * (g.assistOn ? 9 : 2.5))); { const e = dt === 0 ? 1 : 1 - Math.exp(-dt * (on ? 9 : 2.5)); this.coZ = lerp(this.coZ, wz, e); this.coY = lerp(this.coY, wy, e); } if (dt === 0) this.coX = want;
     const k = g.assist * clamp(1.6 - Math.abs(this.coX - near) / .3); // 遠い時は手を伸ばさない
     const Y0 = this.coY - g.lv.h; this.co.mesh.position.y = Y0; const V = (x, y, z) => new T.Vector3(x, y, z);
     const br = Math.sin(g.t * 1.7) * .003, x = this.coX, z = this.coZ, b = k * .16, dip = k * clamp(.95 - g.hip[1] + Y0, 0, .55) * .75, mm = (a, b, t) => a.clone().lerp(b, t);
-    const hip = V(x, .915 - dip, z - b * .6), ch = V(x, 1.385 - dip * 1.05 - b * .3 + br, z + b), o = { hip, ch, turn: this.turn = lerp(this.turn || 0, clamp((g.hip[0] - x) * .9, -.65, .65), dt ? 1 - Math.exp(-dt * 5) : 1), lean: k * .35, hold: k, an: [], kn: [], sh: [], el: [], wr: [] };
+    const hip = V(x, .915 - dip, z - b * .6), ch = V(x, 1.385 - dip * 1.05 - b * .3 + br, z + b), o = { hip, ch, turn: this.turn = lerp(this.turn || 0, clamp((g.hx - x) * .9, -.65, .65), dt ? 1 - Math.exp(-dt * 5) : 1), lean: k * .35, hold: k, an: [], kn: [], sh: [], el: [], wr: [] };
     for (const e of [-1, 1]) {
       const an = V(x + .125 * e, .09, z + .01), h = V(x + .1 * e, hip.y, hip.z), bend = Math.sqrt(Math.max(0, this.co.lt ** 2 - (h.distanceTo(an) / 2) ** 2)); o.an.push(an); o.kn.push(V(x + .125 * e, (h.y + an.y) / 2, (h.z + an.z) / 2 + bend));
-      const sh = V(x + .195 * e, ch.y - .005, ch.z + .02), idle = V(x + .265 * e, hip.y - .05, z + .07), hb = back && !['catch', 'air', 'support', 'push', 'lift', 'still', 'down'].includes(g.st) ? .1 : -.1, wr = mm(idle, V(g.hip[0] + .1 * e, g.hip[1] + hb - Y0, -.15), k);
+      const sh = V(x + .195 * e, ch.y - .005, ch.z + .02), idle = V(x + .265 * e, hip.y - .05, z + .07), hb = back && !['catch', 'air', 'support', 'push', 'lift', 'still', 'down'].includes(g.st) ? .1 : -.1, wr = mm(idle, V(g.hx + .1 * e, g.hip[1] + hb - Y0, -.15), k);
       const d = wr.distanceTo(sh), q = Math.sqrt(Math.max(0, .262 ** 2 - (d / 2) ** 2)); o.sh.push(sh); o.wr.push(wr); o.el.push(V((sh.x + wr.x) / 2 + q * .6 * e, (sh.y + wr.y) / 2 - q * .5 * k, (sh.z + wr.z) / 2 - q * .6 * (1 - k) - .004));
     }
     this.co.front(o);
-    this.sh2.position.set(x, this.coZ < -.9 ? -.29 : .006, z); this.sh2.scale.set(.34, .16, 1);
+    this.sh2.position.set(x + g.ox, this.coZ < -.9 ? -.29 : .006, z); this.sh2.scale.set(.34, .16, 1);
   }
 }

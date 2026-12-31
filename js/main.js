@@ -1,10 +1,10 @@
-import { CFG, URL_GAME } from './config.js?v=7';
-import { Game } from './game.js?v=7';
-import { load } from './figure.js?v=7';
-import { Stage } from './scene.js?v=7';
-import { pilot, snap, film, Compare } from './replay.js?v=7';
-import { Eyes } from './eyes.js?v=7';
-import * as snd from './sound.js?v=7';
+import { CFG, URL_GAME } from './config.js?v=8';
+import { Game } from './game.js?v=8';
+import { load } from './figure.js?v=8';
+import { Stage } from './scene.js?v=8';
+import { pilot, snap, film, Compare } from './replay.js?v=8';
+import { Eyes } from './eyes.js?v=8';
+import * as snd from './sound.js?v=8';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -31,9 +31,10 @@ const speedName = i => CFG.speeds[i].id === 'real' ? tx.real : CFG.speeds[i].id;
 const ICONS = ['<circle cx="12" cy="9" r="4"/><path d="M12 13v8M5 9a7 7 0 0 1 14 0"/>', '<circle cx="12" cy="17" r="3"/><path d="M12 11V3M8 6.500l4-4 4 4"/>', '<path d="M20 19C20 4 5 2 4 19M1 16l3 3 3-3"/>', '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', '<path d="M12 16V3M6 9l6-6 6 6M4 20h16"/>', '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/>'];
 const ICONS2 = [ICONS[0], ICONS[1], '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '<circle cx="12" cy="12" r="4"/><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4"/>', '<path d="M12 9V3M12 21v-6M9 6l3-3 3 3M9 18l3 3 3-3M4 12h16"/>', ICONS[5]];
 const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>', '<path d="M12 4v15M6 13l6 6 6-6"/>'];
-const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'] };
+const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'] };
+const HARD = { round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=7`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=8`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -44,6 +45,8 @@ async function setLang(l) {
     [...$(id).children].forEach((e, i) => { e.children[1].textContent = tx[mv[i]]; e.children[2].textContent = tx[tl[i]]; });
   }
   for (const [id, sk] of [['lvHand', 'hand'], ['lvTuck', 'tuck']]) { $(id).textContent = ''; for (let i = 0; i < 4; i++) $(id).add(new Option(tx['l' + (i + 1)], i)); $(id).value = lvl[sk]; }
+  $('lvHard').textContent = ''; for (const i of [0, 3]) $('lvHard').add(new Option(tx['l' + (i + 1)], i)); $('lvHard').value = lvl.hard; $('lvHardT').textContent = `${tx.level}: ${tx.k9}`;
+  for (const id of ['more', 'moreModel']) { $(id).textContent = ''; for (const [k, t] of Object.entries(HARD)) { const b = document.createElement('button'); b.textContent = tx[t]; b.dataset.k = k; $(id).append(b); } }
   $('who').textContent = ''; WHO.forEach((w, i) => $('who').add(new Option(tx['y' + (6 + i)], w))); $('who').value = who; viewName();
   $('lvHandT').textContent = `${tx.level}: ${tx.k1}`; $('lvTuckT').textContent = `${tx.level}: ${tx.k2}`;
   [...$('faults').children].forEach((b, i) => { b.textContent = tx['f' + (i + 1)]; });
@@ -55,7 +58,7 @@ async function setLang(l) {
 }
 
 const LOOK = ['side', 'back', 'own'], viewName = () => { $('viewBtn').textContent = tx['y' + (1 + LOOK.indexOf(ui.look))]; };
-const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
+const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; $('moreBtn').textContent = tx.k9; $('showBtn').textContent = tx.d0; $('dayBtn').textContent = tx.d1; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
 
 // ---- 遊びの出来事
 const buzz = p => { if (vib && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
@@ -71,29 +74,33 @@ const EV = {
   lower: () => { snd.play('swing', .4, .8, true); buzz(14); },
   soft2: () => { snd.play('soft', .5); buzz(16); },
   soft: () => { snd.play('soft', 1.1); buzz(40); },
-  judge: (k, ok) => {
-    marks[k] = rec.length; if (game.part) { if (k === game.part.k) { if (ok) snd.play('ok', .6, 1.2, true); $('dots').children[streak].className = ok ? 'y' : 'n'; } return; }
+  element: i => { dots(i); },
+  judge: (k, ok, e0) => {
+    marks[e0 + k] = rec.length; if (game.part) { if (k === game.part.k) { if (ok) snd.play('ok', .6, 1.2, true); $('dots').children[streak].className = ok ? 'y' : 'n'; } return; }
     const e = $('dots').children[game.moves.indexOf(k)]; e.className = ok ? 'y' : 'n'; if (ok) snd.play('ok', .6, 1 + Object.keys(game.res).length * .09, true); },
   done: r => {
     if (game.part) { partDone(); return; }
-    last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : advance(r.n); if (all) snd.play('all');
-    $('score').textContent = all ? tx.a_all : tx.res.replace('6', r.of).replace('৬', '৪').replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br;
-    $('moves').textContent = ''; r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.skill][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
+    last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : daily ? dayDone(r) : game.skill === 'show' ? '' : advance(r); if (all) snd.play('all');
+    $('score').textContent = all ? tx.a_all : r.of > 9 ? `${r.n} / ${r.of}` : tx.res.replace('6', r.of).replace('৬', bn(r.of)).replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br || (game.skill === 'show' && !daily); if (daily && dayLeft() < 1) $('again').textContent = tx.home;
+    $('moves').classList.toggle('long', r.els.length > 4); $('moves').textContent = ''; if (r.els.length > 1) for (const { el, oks } of r.els) { const e = document.createElement('li'), n = oks.filter(Boolean).length; e.className = n === oks.length ? 'y' : ''; e.textContent = `${tx[KN[el]]} ${n}/${oks.length}`; $('moves').append(e); } else r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.el][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
     body.classList.add('over'); $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; doneAt = performance.now();
   },
 };
-const lvl = { hand: +store.get('lv.hand', '0') & 3, tuck: +store.get('lv.tuck', '0') & 3 }, cnt = { hand: +store.get('n.hand', '0') || 0, tuck: +store.get('n.tuck', '0') || 0 };
+const lvl = { hand: +store.get('lv.hand', '0') & 3, tuck: +store.get('lv.tuck', '0') & 3, hard: store.get('lv.hard', '0') === '3' ? 3 : 0 }, cnt = { hand: +store.get('n.hand', '0') || 0, tuck: +store.get('n.tuck', '0') || 0 }; for (const k in HARD) cnt[k] = +store.get('n.' + k, '0') || 0;
+const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+// 上の丸。つなげる技では、いまの動きの分だけを出す
+function dots(i) { const n = game.seq.length; $('dots').dataset.n = n > 1 ? `${i + 1}/${n}` : ''; [...$('dots').children].forEach((e, i) => { e.className = game.part && i < streak ? 'y' : ''; e.hidden = i >= (game.part ? CFG.streak : game.moves.length); }); }
 let rec = [], marks = {}, streak = 0, partAt = 0, fresher = '', cmp = null, pend = null, fault = 0;
 const game = new Game((k, ...a) => EV[k]?.(...a));
 // 補助を減らすか決める。減る時は、次に来るものの名前を返す
-function setSpeed(i) { game.speed = i; store.set('speed', i); $('pace').textContent = speedName(i); $('pace').ariaLabel = tx.speed + ' ' + speedName(i); const e = $('speeds').children[i]; if (e) e.firstChild.checked = true; }
-function advance(n) {
-  const k = game.skill, P = CFG.pass, was = [lvl[k], game.speed]; let msg = '';
-  if (n >= P.moves) {
+function setSpeed(i) { game.speed = pace = i; store.set('speed', i); $('pace').textContent = speedName(i); $('pace').ariaLabel = tx.speed + ' ' + speedName(i); const e = $('speeds').children[i]; if (e) e.firstChild.checked = true; }
+function advance({ n, of }) {
+  const k = game.skill, q = LK(k), up = q === 'hard' ? 3 : 1, P = CFG.pass, was = [lvl[q], game.speed]; let msg = '';
+  if (n >= of - Math.ceil(of * (1 - P.moves / 6))) {
     if (was[0] === 3 && was[1] === 3) msg = tx.real1;
     else if (++cnt[k] >= P.times) {
       cnt[k] = 0;
-      if (was[0] < 3) { nextUp = () => { lvl[k]++; store.set('lv.' + k, lvl[k]); $(k === 'hand' ? 'lvHand' : 'lvTuck').value = lvl[k]; fresher = tx.letgo; }; msg = tx.next.replace('{x}', tx['l' + (was[0] + 2)]); }
+      if (was[0] < 3) { nextUp = () => { lvl[q] += up; store.set('lv.' + q, lvl[q]); $(LV[q]).value = lvl[q]; fresher = tx.letgo; }; msg = tx.next.replace('{x}', tx['l' + (was[0] + 1 + up)]); }
       else { nextUp = () => { setSpeed(was[1] + 1); fresher = msg; }; msg = tx.next.replace('{x}', speedName(was[1] + 1)); }
     }
     store.set('n.' + k, cnt[k]);
@@ -101,6 +108,13 @@ function advance(n) {
   $('prog').textContent = tx['l' + (was[0] + 1)]; const s = document.createElement('i'), full = nextUp || msg === tx.real1; s.textContent = [0, 1].map(i => full || i < cnt[k] ? '●' : '○').join(''); $('prog').append(' ', s);
   return msg;
 }
+const LV = { hand: 'lvHand', tuck: 'lvTuck', hard: 'lvHard' };
+// 今日の1本：日付で決まる技を、補助なし、本当の速さで。1日3回まで
+const DAY = ['hand', 'tuck', 'round', 'rohand', 'layout', 'series', 'twist'], today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const dayOf = () => { const [d, n, b] = store.get('day', '').split(':'); return d === today() ? { n: +n || 0, b: +b || 0 } : { n: 0, b: 0 }; }, dayLeft = () => CFG.day - dayOf().n;
+const daySkill = () => { const d = new Date(); return DAY[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % DAY.length]; };
+function dayDone(r) { const o = dayOf(), n = o.n + 1; store.set('day', `${today()}:${n}:${Math.max(o.b, r.n)}`); $('prog').textContent = `${tx.d1} ${n}/${CFG.day}`; return n >= CFG.day ? tx.d5 : ''; }
+let daily = false, pace = 0;
 let nextUp = null, toHand = false; // 赤いボタンで次へ進む時に使う
 // ここだけ練習：1回ごとの後始末。3回つづけて合ったら終わり
 function partDone() {
@@ -109,13 +123,13 @@ function partDone() {
   else { cueKey = '!'; $('cue').textContent = ok ? tx.okk : tx['x' + fault]; $('cue').className = ok ? 'now' : ''; }
 }
 game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
-let doneAt = 0, cueKey = null, stage;
+pace = game.speed; let doneAt = 0, cueKey = null, stage;
 
 function fresh() {
-  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br ? 3 : lvl[game.skill]; body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
   $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
-  game.reset(); [...$('dots').children].forEach((e, i) => { e.className = game.part && i < streak ? 'y' : ''; e.hidden = i >= (game.part ? CFG.streak : game.moves.length); }); $('result').hidden = true; ui.snap = true; snd.distant(false); }
-function toTitle() { game.part = null; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
+  game.reset(); dots(0); $('result').hidden = true; ui.snap = true; snd.distant(false); }
+function toTitle() { game.part = null; daily = false; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
 
 // ---- 見くらべ
 function lab(text, over) { $('labText').textContent = text; $('lab').hidden = false; $('only').hidden = !!over; ui.sheet = stage.w / stage.h < .8 ? ($('lab').offsetHeight + 12) / stage.h : 0; }
@@ -124,7 +138,7 @@ function watch(mine, model, stop, tip, names, kind) {
   $('legend').children[0].textContent = names[0]; $('legend').children[1].textContent = names[1]; cueKey = '!'; $('cue').textContent = ''; ui.snap = true; ui.sheet = 0;
 }
 function compare() {
-  const k = last.at; watch({ A: rec, marks, g: game, stroke: game.stroke }, film(game.skill, game.speed, game.level), Math.max(0, marks[k] - 1), tx[last.tip], [tx.me, tx.model], 'mine');
+  const k = last.at; watch({ A: rec, marks, g: game, stroke: game.stroke }, film(game.skill, game.speed, game.level, null, game.list), Math.max(0, marks[k] - 1), tx[last.tip], [tx.me, tx.model], 'mine');
 }
 const FAULT = ['up', 'knee', 'arm', 'push'], PART = [{ k: 'release', from: 'ready' }, { k: 'release', from: 'ready' }, { k: 'hold', from: 'support' }, { k: 'flick', from: 'support' }];
 function showFault() {
@@ -134,7 +148,7 @@ function showFault() {
 }
 // お手本だけを、くり返し見る。向きを変えられる
 function showModel(k) {
-  game.skill = k; game.part = null; fresh(); ui.title = false; body.classList.remove('title'); const f = film(k, game.speed, 3); watch(f, f, 1e9, '', ['', ''], 'model'); $('lvl').hidden = false; $('lvl').textContent = tx[{ bridge: 'k0', hand: 'k1', tuck: 'k2' }[k]];
+  game.skill = k; game.part = null; fresh(); ui.title = false; body.classList.remove('title'); const f = film(k, game.speed, 3); watch(f, f, 1e9, '', ['', ''], 'model'); $('lvl').hidden = false; $('lvl').textContent = tx[KN[k]];
 }
 function endWatch() { ui.look = 'side'; cmp = null; ui.ghost = null; $('legend').hidden = true; body.classList.remove('watch'); body.classList.add('over'); cueKey = '!'; $('cue').textContent = ''; $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; ui.snap = true; doneAt = performance.now(); }
 function stepWatch(dt) {
@@ -153,8 +167,14 @@ function cue() {
   if (g.auto) k = '';
   else if (st === 'ready' && fresher) { if (cueKey !== fresher) { cueKey = fresher; $('cue').textContent = fresher; $('cue').className = 'now'; } return; }
   else if (st === 'wait') k = 'p4';
-  else if (g.skill === 'bridge') { k = { ready: 'e1', lift: 'e1', still: 'e2', down: g.carry ? '' : 'e3' }[st] || ''; now = st === 'still'; }
-  else if (g.skill === 'tuck') {
+  else if (g.el === 'round' && (st === 'ready' || st === 'rin')) { k = st === 'ready' ? 'c6' : g.res.two ? 'p4' : 'c7'; now = st === 'rin' && easy && !g.res.two && g.p >= CFG.round.two; }
+  else if (g.more && ((easy && st === 'push' && g.pt > CFG.push * g.sp.slow - g.sp.landBefore * .8) || st === 'land')) { k = 'c0'; now = true; }
+  else if (HARD[g.el] && g.up2 && (st === 'takeoff' || st === 'flip')) {
+    const t = st === 'flip' ? g.fl.t : 0; if (!g.res.reach && !g.res.spin) { k = 'c8'; now = easy && !g.lead && t > .06; if (g.el === 'twist' && g.lead && g.lead.s > CFG.layout.half * .8) { k = 'c9'; now = easy; } }
+    else if (easy && CFG.layout.flight - t < g.sp.landBefore * .8 / g.sp.slow) { k = 'p6'; now = true; }
+  }
+  else if (g.el === 'bridge') { k = { ready: 'e1', lift: 'e1', still: 'e2', down: g.carry ? '' : 'e3' }[st] || ''; now = st === 'still'; }
+  else if (g.up2) {
     if (st === 'ready' || st === 'hold') { k = 'p1'; if (st === 'hold' && easy && g.inZone()) { k = 'p2'; now = true; } }
     else if (st === 'takeoff') k = 'c3';
     else if (st === 'flip' && !g.pressed) { k = 'c3'; if (easy && g.fl.t > CFG.tuck.waitFrom + .02) { k = 'c4'; now = true; } }
@@ -177,7 +197,7 @@ view.addEventListener('pointerdown', e => {
   if (cmp) { if (cmp.held) { cmp.held = false; $('cue').textContent = ''; } else if (cmp.kind === 'mine') endWatch(); return; }
   if (game.auto && game.st !== 'done') return;
   fresher = ''; if (game.part && streak >= CFG.streak) return;
-  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (toHand) { again(); return; } fresh(); frame(0); }
+  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (toHand || (daily && dayLeft() < 1)) { again(); return; } fresh(); frame(0); }
   snd.unlock(); pid = e.pointerId; try { view.setPointerCapture(pid); } catch { } game.press(...at(e));
 });
 view.addEventListener('pointermove', e => { if (e.pointerId === pid && !game.auto) game.move(...at(e)); });
@@ -210,24 +230,40 @@ $('eyesEnd').onclick = endEyes;
 // ---- 画面のボタン
 let flip = store.get('mirror', '0') === '1'; const setFlip = v => { flip = v; body.classList.toggle('mirror', v); }; setFlip(flip);
 $('viewBtn').onclick = () => { ui.look = LOOK[(LOOK.indexOf(ui.look) + 1) % 3]; viewName(); ui.snap = true; };
-for (const [id, f] of [['eyesOf', showEyes], ['modelOf', showModel]]) for (const b of $(id).children) b.addEventListener('click', () => { $('rev').close(); pend = () => f(b.dataset.k); care(); });
+for (const [id, f] of [['eyesOf', showEyes], ['modelOf', showModel], ['moreModel', showModel]]) $(id).addEventListener('click', e => { const k = e.target.dataset.k; if (!k) return; $('rev').close(); pend = () => f(k); care(k); });
+$('more').addEventListener('click', e => { const k = e.target.dataset.k; if (k) { $('hard').close(); pick(k); } }); $('moreBtn').onclick = () => open('hard');
+// ---- 発表会：技を並べて、30秒までの演技を作る
+const SHOW = ['round', 'hand', 'tuck', 'layout', 'twist'], saved = store.get('show', '').split(',').filter((k, i) => SHOW.includes(k) && (k !== 'round' || !i)).slice(0, CFG.show.max); let act = saved.length ? saved : ['round', 'hand', 'tuck'];
+const fits = l => { if (!l.length) return true; if (l.length > CFG.show.max || l.lastIndexOf('round') > 0) return false; const f = film('show', pace, 3, null, l); return f.g.st === 'done' && f.A.length / 60 <= CFG.show.sec && f.g.lx - CFG.step + f.g.ox >= CFG.show.end; };
+function program() {
+  while (act.length > 1 && !fits(act)) act.pop(); // 遅い速さに変えた時は、30秒に収まる所まで
+  $('act').textContent = ''; for (const k of act) { const e = document.createElement('li'); e.textContent = tx[KN[k]]; $('act').append(e); }
+  $('sec').textContent = act.length ? `${Math.round(film('show', pace, 3, null, act).A.length / 60)} / ${CFG.show.sec} s` : '';
+  $('parts').textContent = ''; for (const k of SHOW) { const b = document.createElement('button'); b.dataset.k = k; b.textContent = tx[KN[k]]; b.disabled = !fits([...act, k]); $('parts').append(b); }
+  $('actGo').disabled = !act.length; $('actDel').disabled = !act.length;
+}
+$('showBtn').onclick = () => { program(); open('show'); };
+$('parts').addEventListener('click', e => { const k = e.target.dataset.k; if (k && !e.target.disabled) { act.push(k); program(); } }); $('actDel').onclick = () => { act.pop(); program(); };
+$('actGo').onclick = () => { $('show').close(); store.set('show', act); game.list = act.slice(); pick('show'); };
+$('dayBtn').onclick = () => { const k = daySkill(), n = dayLeft(); $('dayName').textContent = tx[KN[k]]; $('dayLeft').textContent = `${CFG.day - n}/${CFG.day}`; $('dayEnd').hidden = n > 0; $('dayGo').hidden = n < 1; open('day'); };
+$('dayGo').onclick = () => { $('day').close(); pick(daySkill(), true); };
 $('mirror').onchange = e => { store.set('mirror', e.target.checked ? 1 : 0); setFlip(e.target.checked); };
 $('blink').onchange = e => { store.set('blink', e.target.checked ? 1 : 0); ui.calm = !e.target.checked; };
 $('who').onchange = async e => { const w = e.target.value; e.target.disabled = true; try { stage.setMe(await load(w)); who = w; store.set('who', w); } catch { e.target.value = who; } e.target.disabled = false; ui.snap = true; };
 const open = d => { if (!ui.title && !cmp && game.st !== 'done') fresh(); $(d).showModal(); $(d).scrollTop = 0; };
-for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => { snd.unlock(); snd.play('tap', .7, 1, true); });
+document.addEventListener('click', e => { if (!e.target.closest('button')) return; snd.unlock(); snd.play('tap', .7, 1, true); });
 for (const b of document.querySelectorAll('[data-a=close]')) b.onclick = () => b.closest('dialog').close();
-const care = () => { const first = store.get('safe', '') !== '1'; $('safe').hidden = !first; $('notice').showModal(); $('notice').scrollTop = 0; }; // 最初の1回だけ、くわしい注意も見せる
-const pick = s => { chosen = s; pend = null; care(); }; let chosen = 'hand';
+const care = k => { $('w7').hidden = !(HARD[k] || k === 'show'); const first = store.get('safe', '') !== '1'; $('safe').hidden = !first; $('notice').showModal(); $('notice').scrollTop = 0; }; // 最初の1回だけ、くわしい注意も見せる
+const pick = (s, d = false) => { chosen = s; wantDay = d; pend = null; care(s); }; let chosen = 'hand', wantDay = false;
 $('start').onclick = () => pick('bridge'); $('start1').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
-$('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
+$('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); daily = !pend && wantDay; if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
 $('home').onclick = toTitle; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => open('settings');
-const again = () => { if (toHand) pick('hand'); else fresh(); }; $('again').onclick = again; $('same').onclick = fresh; $('cmp').onclick = compare;
+const again = () => { if (daily && dayLeft() < 1) toTitle(); else if (toHand) pick('hand'); else fresh(); }; $('again').onclick = again; $('same').onclick = fresh; $('cmp').onclick = compare;
 $('revBtn').onclick = () => open('rev');
 [...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; care(); }); });
 $('only').onclick = () => { game.part = PART[fault - 1]; streak = 0; fresh(); };
 $('full').onclick = () => { game.part = null; streak = 0; fresh(); };
-for (const [id, k] of [['lvHand', 'hand'], ['lvTuck', 'tuck']]) $(id).onchange = e => { lvl[k] = +e.target.value; cnt[k] = 0; nextUp = null; store.set('lv.' + k, lvl[k]); store.set('n.' + k, 0); if (!ui.title && !cmp) fresh(); };
+for (const [id, k] of [['lvHand', 'hand'], ['lvTuck', 'tuck'], ['lvHard', 'hard']]) $(id).onchange = e => { lvl[k] = +e.target.value; nextUp = null; store.set('lv.' + k, lvl[k]); for (const c of k === 'hard' ? Object.keys(HARD) : [k]) { cnt[c] = 0; store.set('n.' + c, 0); } if (!ui.title && !cmp) fresh(); };
 $('speeds').onchange = e => { nextUp = null; setSpeed(+e.target.value); if (!ui.title && !cmp) fresh(); };
 $('sound').onchange = e => { snd.setSound(e.target.checked); store.set('sound', e.target.checked ? 1 : 0); };
 $('bgm').onchange = e => { snd.setMusic(e.target.checked); store.set('bgm', e.target.checked ? 1 : 0); };
@@ -236,14 +272,14 @@ $('lang').onchange = e => { store.set('lang', e.target.value); setLang(e.target.
 // 指で描いた線と、その瞬間の体を1枚の絵にする
 let purl = '';
 async function picture() {
-  if (!rec.length) return null; const pick = game.skill === 'tuck' ? rec.reduce((m, s, i) => s.st === 'flip' && s.fl && s.fl.c > (rec[m].fl?.c ?? 0) ? i : m, 0) : game.skill === 'bridge' ? rec.reduce((m, s, i) => s.bu > rec[m].bu ? i : m, 0) : Math.max(0, rec.reduce((m, s, i) => s.st === 'air' ? i : m, 0));
+  if (!rec.length) return null; const pick = game.skill === 'tuck' ? rec.reduce((m, s, i) => s.st === 'flip' && s.fl && s.fl.c > (rec[m].fl?.c ?? 0) ? i : m, 0) : game.skill === 'bridge' ? rec.reduce((m, s, i) => s.bu > rec[m].bu ? i : m, 0) : HARD[game.skill] || game.skill === 'show' ? rec.reduce((m, s, i) => s.hip[1] + (s.split || 0) / 50 > rec[m].hip[1] + (rec[m].split || 0) / 50 ? i : m, 0) : Math.max(0, rec.reduce((m, s, i) => s.st === 'air' ? i : m, 0));
   const c = new Compare({ A: rec, marks, g: game, stroke: game.stroke }, { A: rec, marks, g: game, stroke: game.stroke }, 1e9), v = c.view(c.m, pick), st = stage, keep = [ui.snap, ui.sheet, ui.ghost]; Object.assign(ui, { snap: true, sheet: 0, ghost: null }); st.draw(v, 0, ui); st.line.mesh.material.opacity = 1; st.draw(v, 0, ui);
   const e = st.card((g, shot, W, H) => { g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } shot(); g.restore(); g.fillStyle = 'rgba(28,42,61,.86)'; g.fillRect(0, H - 150, W, 150); g.textAlign = 'center'; g.textBaseline = 'middle'; const f = (t, y, s, c) => { g.fillStyle = c; do g.font = `900 ${s}px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif`; while (g.measureText(t).width > W - 60 && --s > 18); g.fillText(t, W / 2, y); }; f($('score').textContent, H - 98, 56, '#ffd35c'); f(`${tx.title}  #techgym`, H - 38, 34, '#fff6e4'); });
   [ui.snap, ui.sheet, ui.ghost] = [true, keep[1], keep[2]]; frame(0); return new Promise(r => e.toBlob(r, 'image/jpeg', .88));
 }
 $('share').onclick = async () => {
   let pic = null; try { pic = await picture(); } catch { }
-  const text = `${({ bridge: tx.stext3, tuck: tx.stext2 }[game.skill] || tx.stext).replace('{n}', last.n)} #techgym`;
+  const text = `${HARD[game.skill] || game.skill === 'show' ? tx.stext4.replace('{x}', tx[KN[game.skill]]).replace('{of}', last.of).replace('{n}', last.n) : ({ bridge: tx.stext3, tuck: tx.stext2 }[game.skill] || tx.stext).replace('{n}', last.n)} #techgym`;
   if (APP?.share) { const r = new FileReader(); r.onload = () => APP.share(`${text} ${URL_GAME}`, String(r.result).split(',')[1] || ''); if (pic) r.readAsDataURL(pic); else APP.share(`${text} ${URL_GAME}`, ''); return; }
   if (light && navigator.share) { const files = pic ? [new File([pic], 'bakuten.jpg', { type: 'image/jpeg' })] : [], d = files.length && navigator.canShare?.({ files }) ? { files, text: `${text} ${URL_GAME}` } : { text, url: URL_GAME }; try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const t = encodeURIComponent(text), u = encodeURIComponent(URL_GAME);
