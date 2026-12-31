@@ -1,6 +1,6 @@
 // 一度開いたら、通信がなくても遊べるようにする。
 // 中身を変えたら、V をほかのファイルの ?v= と同じ数にする。
-const V = '11', NAME = `bakuten-${V}`, q = f => `${f}?v=${V}`;
+const V = '12', NAME = `bakuten-${V}`, q = f => `${f}?v=${V}`;
 const CORE = ['./', 'manifest.webmanifest', 'vendor/three.min.js', 'img/icon.svg', q('style.css'), ...['main', 'config', 'game', 'body', 'figure', 'scene', 'replay', 'eyes', 'sound', 'music', 'more', 'ads'].map(f => q(`js/${f}.js`)), ...['me.bin', 'me.webp', 'coach.bin', 'coach.webp'].map(f => q(`assets/${f}`)), q('lang/ja.json'), q('lang/en.json')];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('bakuten-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));

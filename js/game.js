@@ -1,8 +1,8 @@
-import { CFG } from './config.js?v=11';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=11';
+import { CFG } from './config.js?v=12';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=12';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
-import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=11';
+import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=12';
 
 const B = CFG.bridge, W = CFG.kick, C = CFG.macaco, GUIDE = { bridge: B.guide, kick: W.guide, macaco: C.guide }, guideOf = el => GUIDE[el] || CFG.guide;
 const Y = CFG.layout, O = CFG.round;

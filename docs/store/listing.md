@@ -74,7 +74,7 @@ Real practice belongs in a gym with a coach and mats. Do not try this alone. Thi
 
 ## 出す手順
 1. Release（android-latest）の APK をスマホに入れて、遊べることを確かめる（テスト広告が出る版で、ストアには出せない）
-2. AdMob でアプリと広告ユニット3つ（バナー、インタースティシャル、リワード）を作り、ID を `android/app/src/main/res/values/strings.xml` と `js/ads.js` に入れる
+2. AdMob の ID は、`android/app/src/main/res/values/strings.xml` と `js/ads.js` に入れてある
 3. GitHub の Settings → Secrets and variables → Actions に、`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` を登録する
 4. Actions の「Android build」を動かし、Artifacts の `bakuten-release-aab` を取り出す
 5. Play Console の「製品版」で新しいリリースを作り、AAB を出す
