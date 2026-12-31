@@ -1,12 +1,13 @@
-import { CFG, URL_GAME } from './config.js?v=13';
-import { Game } from './game.js?v=13';
-import { load } from './figure.js?v=13';
-import { Stage } from './scene.js?v=13';
-import { pilot, snap, film, Compare } from './replay.js?v=13';
-import { Eyes } from './eyes.js?v=13';
-import { step as guideStep, hold as guideHold, TAUGHT } from './guide.js?v=13';
-import { Ads } from './ads.js?v=13';
-import * as snd from './sound.js?v=13';
+import { CFG, URL_GAME } from './config.js?v=14';
+import { Game } from './game.js?v=14';
+import { load } from './figure.js?v=14';
+import { Stage } from './scene.js?v=14';
+import { pilot, snap, film, Compare } from './replay.js?v=14';
+import { Eyes } from './eyes.js?v=14';
+import { step as guideStep, hold as guideHold, TAUGHT } from './guide.js?v=14';
+import { songFor } from './music.js?v=14';
+import { Ads } from './ads.js?v=14';
+import * as snd from './sound.js?v=14';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -42,7 +43,7 @@ const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" 
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
 const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=13`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=14`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -328,7 +329,7 @@ $('copy').onclick = async () => {
 // @web-only }
 
 // ---- 毎回の描画
-function frame(dt) {
+function frame(dt) { snd.setTune(ui.title ? 'light' : songFor(game.skill));
   banner();
   ui.t += dt; if (dt && !document.querySelector('dialog[open]')) { let d = Math.min(dt, .1); while (d > 0) { const s = Math.min(d, 1 / 60); if (learn && !cmp && guideStep(game)[1]) break; if (!cmp) { if (game.auto) pilot(game); if (!ui.title && !['ready', 'wait', 'done'].includes(game.st)) rec.push(snap(game)); game.update(learn ? s * LEARN : s); } d -= s; } if (game.part && game.st === 'done' && ui.t > partAt) fresh(); }
   if (eyes) { eyes.step(dt); return; }

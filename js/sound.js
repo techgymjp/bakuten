@@ -1,9 +1,9 @@
-import { compose } from './music.js?v=13';
+import { compose, SONGS } from './music.js?v=14';
 
 // 音はすべて、このファイルの計算で作る（録音や配布素材は使っていない）。
 // 遊び始める前に全部作り終えるので、途中で読み込みは起きない。
 const R = 22050;
-let ctx, buf = {}, out, far, air, on = true, mus, song, musOn = true;
+let ctx, buf = {}, out, far, air, on = true, mus, songs = {}, tune = 'light', now, musOn = true;
 const MUS = 1.1;
 
 function make(sec, fn) {
@@ -45,7 +45,7 @@ export async function loadSound(step) {
     step((i + 1) / names.length * .4);
     await new Promise(r => setTimeout(r));
   }
-  if (ctx) song = await compose(ctx, v => step(.4 + .6 * v));
+  const K = Object.keys(SONGS); if (ctx) for (const [i, k] of K.entries()) songs[k] = await compose(ctx, k, v => step(.4 + .6 * (i + v) / K.length));
   step(1);
 }
 // 最初に触れた時に、音を出せる状態にする
@@ -55,9 +55,16 @@ export function unlock() {
   if (!air) {
     air = ctx.createBufferSource(); air.buffer = buf.room; air.loop = true; air.loopEnd = 2.5;
     const g = ctx.createGain(); g.gain.value = .12; air.connect(g); g.connect(far); air.start();
-    const m = ctx.createBufferSource(); m.buffer = song; m.loop = true; m.connect(mus); m.start();
+    start();
   }
 }
+// 曲を替える。前の曲を小さくしながら、次の曲を頭から始める
+function start() {
+  const t = ctx.currentTime, m = ctx.createBufferSource(), g = ctx.createGain(); m.buffer = songs[tune]; m.loop = true;
+  if (now) { now.g.gain.setTargetAtTime(0, t, .25); now.m.stop(t + 1.5); g.gain.value = 0; g.gain.setTargetAtTime(1, t + .3, .2); }
+  m.connect(g); g.connect(mus); m.start(t + (now ? .3 : 0)); now = { m, g };
+}
+export function setTune(k) { if (k === tune) return; tune = k; if (ctx && now) start(); }
 export function play(name, vol = 1, rate = 1, direct = false) {
   if (!ctx || !on || ctx.state !== 'running') return;
   const s = ctx.createBufferSource(), g = ctx.createGain();
