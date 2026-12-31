@@ -1,11 +1,12 @@
-import { CFG, URL_GAME } from './config.js?v=12';
-import { Game } from './game.js?v=12';
-import { load } from './figure.js?v=12';
-import { Stage } from './scene.js?v=12';
-import { pilot, snap, film, Compare } from './replay.js?v=12';
-import { Eyes } from './eyes.js?v=12';
-import { Ads } from './ads.js?v=12';
-import * as snd from './sound.js?v=12';
+import { CFG, URL_GAME } from './config.js?v=13';
+import { Game } from './game.js?v=13';
+import { load } from './figure.js?v=13';
+import { Stage } from './scene.js?v=13';
+import { pilot, snap, film, Compare } from './replay.js?v=13';
+import { Eyes } from './eyes.js?v=13';
+import { step as guideStep, hold as guideHold, TAUGHT } from './guide.js?v=13';
+import { Ads } from './ads.js?v=13';
+import * as snd from './sound.js?v=13';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -41,7 +42,7 @@ const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" 
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
 const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=12`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=13`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -86,12 +87,13 @@ const EV = {
     marks[e0 + k] = rec.length; if (game.part) { if (k === game.part.k) { if (ok) snd.play('ok', .6, 1.2, true); $('dots').children[streak].className = ok ? 'y' : 'n'; } return; }
     const e = $('dots').children[game.moves.indexOf(k)]; e.className = ok ? 'y' : 'n'; if (ok) snd.play('ok', .6, 1 + Object.keys(game.res).length * .09, true); },
   done: r => {
+    if (learn) { store.set('learn', [...taught(), game.skill]); guided = true; learn = false; body.classList.remove('learn'); }
     if (game.part) { partDone(); return; }
     if (canRedo()) { askRedo(r); return; } result(r);
   },
 };
 function result(r) {
-    banner(true); last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : daily ? dayDone(r) : game.skill === 'show' ? '' : advance(r); if (all) snd.play('all');
+    banner(true); last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : daily ? dayDone(r) : game.skill === 'show' ? '' : guided ? tx.j5 : advance(r); if (all) snd.play('all');
     $('score').textContent = all ? tx.a_all : r.of > 9 ? `${r.n} / ${r.of}` : tx.res.replace('6', r.of).replace('৬', bn(r.of)).replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br || (game.skill === 'show' && !daily); if (daily && dayLeft() < 1) $('again').textContent = tx.home;
     $('moves').classList.toggle('long', r.els.length > 4); $('moves').textContent = ''; if (r.els.length > 1) for (const { el, oks } of r.els) { const e = document.createElement('li'), n = oks.filter(Boolean).length; e.className = n === oks.length ? 'y' : ''; e.textContent = `${tx[KN[el]]} ${n}/${oks.length}`; $('moves').append(e); } else r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.el][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
     body.classList.add('over'); $('result').hidden = false; if (redos) { $('prog').hidden = false; $('prog').textContent = tx.j3.replace('{n}', redos); } ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12 + gap()) / stage.h : 0; doneAt = performance.now();
@@ -147,8 +149,11 @@ function partDone() {
 game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
 pace = game.speed; let doneAt = 0, cueKey = null, stage;
 
+// はじめての技では、時間を止めながら、指の動きを1つずつ案内する
+const taught = () => store.get('learn', '').split(',').filter(k => TAUGHT.includes(k)), LEARN = .75; let learn = false, guided = false;
 function fresh() {
-  if (asking) { clearTimeout(asking.id); asking = null; } $('redo').hidden = true; redos = 0; if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br || game.skill === 'kick'); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  guided = false; learn = !game.part && !daily && !review && !ui.title && TAUGHT.includes(game.skill) && !taught().includes(game.skill);
+  if (asking) { clearTimeout(asking.id); asking = null; } $('redo').hidden = true; redos = 0; if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; body.classList.toggle('learn', learn); game.speed = daily ? 3 : learn ? 0 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br || game.skill === 'kick'); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
   $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
   game.reset(); dots(0); $('result').hidden = true; ui.snap = true; snd.distant(false); }
 function toTitle() { game.part = null; daily = false; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; review = false; body.classList.add('title'); }
@@ -186,6 +191,7 @@ function cue() {
   if (cmp || (game.part && game.st === 'done')) return; $('lvl').hidden = !['ready', 'wait'].includes(game.st) || game.ei > 0;
   const g = game, st = g.st, easy = g.sp.cue; let k = '', now = false;
   if (ui.title) return;
+  if (learn) { const [w, stop] = guideStep(g); k = w; now = stop; $('lvl').hidden = true; if (k + now !== cueKey) { cueKey = k + now; $('cue').textContent = k ? tx[k] : ''; $('cue').className = (now ? 'now ' : '') + 'guide'; } return; }
   if (g.auto) k = '';
   else if (st === 'ready' && fresher) { if (cueKey !== fresher) { cueKey = fresher; $('cue').textContent = fresher; $('cue').className = 'now'; } return; }
   else if (st === 'wait') k = 'p4';
@@ -222,10 +228,10 @@ view.addEventListener('pointerdown', e => {
   if (game.auto && game.st !== 'done') return;
   fresher = ''; if (game.part && streak >= CFG.streak) return;
   if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (asking) return; if (Ads.on || toHand || (daily && dayLeft() < 1)) { again(); return; } fresh(); frame(0); }
-  snd.unlock(); pid = e.pointerId; try { view.setPointerCapture(pid); } catch { } game.press(...at(e));
+  snd.unlock(); pid = e.pointerId; try { view.setPointerCapture(pid); } catch { } if (learn && guideHold(game, 'press')) { pid = null; return; } game.press(...at(e));
 });
-view.addEventListener('pointermove', e => { if (e.pointerId === pid && !game.auto) game.move(...at(e)); });
-view.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; if (game.auto) return; game.move(...at(e)); game.release(); } });
+view.addEventListener('pointermove', e => { if (e.pointerId === pid && !game.auto && !(learn && guideHold(game, 'move'))) game.move(...at(e)); });
+view.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; if (game.auto) return; if (learn && guideHold(game, 'release')) { game.down = false; if (game.st === 'hold') game.reset(); return; } game.move(...at(e)); game.release(); } });
 view.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; if (!game.auto) game.cancel(); } });
 view.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
@@ -281,7 +287,7 @@ const care = k => { $('w7').hidden = !(HARD[k] || k === 'show'); const first = s
 const pick = (s, d = false) => { chosen = s; wantDay = d; pend = null; care(s); }; let chosen = 'hand', wantDay = false;
 $('start').onclick = () => pick('bridge'); $('start1').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
 $('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); review = !!pend; withAd(() => { daily = !pend && wantDay; if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } }); };
-const goHome = () => { if (cmp) review = true; withAd(toTitle); }; $('home').onclick = goHome; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => { $('adSet').hidden = !Ads.privacy; open('settings'); }; $('adSet').onclick = Ads.options; $('how').addEventListener('close', () => { if (ui.title) withAd(() => { }); });
+const goHome = () => { if (cmp) review = true; withAd(toTitle); }; $('home').onclick = goHome; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => { $('adSet').hidden = !Ads.privacy; open('settings'); }; $('adSet').onclick = Ads.options; $('relearn').onclick = () => { store.set('learn', ''); $('how').close(); }; $('how').addEventListener('close', () => { if (ui.title) withAd(() => { }); });
 const again = () => { if (daily && dayLeft() < 1) goHome(); else if (toHand) pick('hand'); else withAd(fresh); }; $('again').onclick = again; $('same').onclick = () => withAd(fresh); $('cmp').onclick = compare;
 $('revBtn').onclick = () => open('rev');
 [...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; care(); }); });
@@ -324,7 +330,7 @@ $('copy').onclick = async () => {
 // ---- 毎回の描画
 function frame(dt) {
   banner();
-  ui.t += dt; if (dt && !document.querySelector('dialog[open]')) { let d = Math.min(dt, .1); while (d > 0) { const s = Math.min(d, 1 / 60); if (!cmp) { if (game.auto) pilot(game); if (!ui.title && !['ready', 'wait', 'done'].includes(game.st)) rec.push(snap(game)); game.update(s); } d -= s; } if (game.part && game.st === 'done' && ui.t > partAt) fresh(); }
+  ui.t += dt; if (dt && !document.querySelector('dialog[open]')) { let d = Math.min(dt, .1); while (d > 0) { const s = Math.min(d, 1 / 60); if (learn && !cmp && guideStep(game)[1]) break; if (!cmp) { if (game.auto) pilot(game); if (!ui.title && !['ready', 'wait', 'done'].includes(game.st)) rec.push(snap(game)); game.update(learn ? s * LEARN : s); } d -= s; } if (game.part && game.st === 'done' && ui.t > partAt) fresh(); }
   if (eyes) { eyes.step(dt); return; }
   const g = cmp ? stepWatch(document.querySelector('dialog[open]') ? 0 : dt) : game; cue(); stage.draw(g, dt, ui); ui.snap = false;
 }

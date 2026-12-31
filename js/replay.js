@@ -1,7 +1,7 @@
 // お手本の動き、よくある動き、見くらべの再生
-import { CFG } from './config.js?v=12';
-import { solve, clamp } from './body.js?v=12';
-import { Game, guidePoint } from './game.js?v=12';
+import { CFG } from './config.js?v=13';
+import { solve, clamp } from './body.js?v=13';
+import { Game, guidePoint } from './game.js?v=13';
 
 // 人の代わりに操作する。fault を渡すと、よくある動きをわざとする
 export function pilot(g) {

@@ -26,17 +26,18 @@
 | `lang/` | 20言語の文章 |
 | `sw.js`、`manifest.webmanifest` | オフライン対応と、ホーム画面への追加 |
 | `privacy.html` | データの扱い |
+| `js/guide.js` | はじめて遊ぶ技での、指の動きの案内 |
 | `js/ads.js` | 広告（アプリだけ） |
 | `android/`、`capacitor.config.json` | Android アプリ（Capacitor） |
 | `scripts/build-web.js` | アプリに入れるファイルを `www/` にまとめる |
-| `docs/` | Google Play の掲載文と画像、APK の QR コード |
+| `docs/` | Google Play の掲載文と画像（20言語）、APK の QR コード |
 | `tools/figure.py` | `assets/` の作り直し（MakeHuman の CC0 のデータが要る） |
 | `tools/images.mjs` | 共有用の画像とアイコンの作り直し |
 
 組み立ての作業は要りません。`python3 -m http.server 8123` を実行し、http://localhost:8123/ を開くと動きます。
 `main` に送った内容が、GitHub Pages でそのまま公開されます。
 
-内容を変えたら、`index.html` と `js/` の中の `?v=12` と、`sw.js` の `V` の数字を、すべて同じ数だけ上げます。古いファイルとの混在を防ぐためです。
+内容を変えたら、`index.html` と `js/` の中の `?v=13` と、`sw.js` の `V` の数字を、すべて同じ数だけ上げます。古いファイルとの混在を防ぐためです。
 
 ## Android アプリ
 
@@ -71,7 +72,7 @@ cd android && ./gradlew assembleDebug
 - Google Play に出す AAB は、GitHub の Secrets に `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` がある時だけ、本番の広告で作ります。鍵とパスワードはリポジトリに入れません。
 - `index.html` と `js/main.js` の `@web-only` の部分は、アプリに入れる時に取り除きます。
 
-掲載文と申告の答えは [docs/store/listing.md](docs/store/listing.md) にあります。
+掲載文、画像、申告の答え、出し方は [docs/store/listing.md](docs/store/listing.md) にあります。
 
 ## ライセンス
 

@@ -1,8 +1,8 @@
-import { CFG } from './config.js?v=12';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=12';
+import { CFG } from './config.js?v=13';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=13';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
-import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=12';
+import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=13';
 
 const B = CFG.bridge, W = CFG.kick, C = CFG.macaco, GUIDE = { bridge: B.guide, kick: W.guide, macaco: C.guide }, guideOf = el => GUIDE[el] || CFG.guide;
 const Y = CFG.layout, O = CFG.round;
@@ -110,7 +110,7 @@ export class Game {
     if (this.st === 'still' && Math.hypot(x - this.rest0[0], y - this.rest0[1]) > B.still) { this.judge('still', false, 1.2, 'v_still'); this.lower(x, y); }
     this.f = [x, y];
     this.hist.push([this.t, sy]);
-    while (this.hist.length > 2 && this.t - this.hist[0][0] > CFG.flick.within) this.hist.shift();
+    while (this.hist.length > 2 && this.t - this.hist[0][0] > CFG.flick.gentle[this.speed]) this.hist.shift();
     if (this.st === 'support' && !this.carry && this.flicked()) this.flick();
   }
   release() {
@@ -127,7 +127,8 @@ export class Game {
         this.judge('hold', false, 1 + (this.holdMin - this.qh) * 3, 'a_hold');
         this.judge('flick', false, 1, 'a_fearly');
         this.carry = true; this.help();
-      } else {
+      } else if (this.flicked(CFG.flick.lift)) this.flick();
+      else {
         this.judge('hold', true); this.judge('flick', false, 1.2, 'a_flate');
         this.squat = true; this.go('push');
       }
@@ -319,7 +320,11 @@ export class Game {
     }
   }
 
-  flicked() { const h = this.hist; return h.length > 1 && h[0][1] - h[h.length - 1][1] > CFG.flick.dist; }
+  // 上へはじいたか。脚が越えるまでは、素早い動きだけをはじきとみなす。越えた後は、ゆっくりでもよい
+  flicked(dist = CFG.flick.dist) {
+    const F = CFG.flick, w = this.qh < this.flickFrom ? F.within : F.gentle[this.speed], h = this.hist.filter(e => this.t - e[0] <= w);
+    return h.length > 1 && Math.max(...h.map(e => e[1])) - h[h.length - 1][1] > dist;
+  }
   flick() {
     const F = CFG.flick, pad = F.pad / (CFG.support * this.sp.slow), q = this.qh;
     this.judge('hold', q >= this.holdMin - pad, 1 + (this.holdMin - q) * 2, 'a_hold');

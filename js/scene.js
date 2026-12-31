@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=12';
-import { CFG } from './config.js?v=12';
-import { com, clamp, lerp } from './body.js?v=12';
-import { guidePoint, SPOT } from './game.js?v=12';
+import { Figure, skinMat } from './figure.js?v=13';
+import { CFG } from './config.js?v=13';
+import { com, clamp, lerp } from './body.js?v=13';
+import { guidePoint, SPOT } from './game.js?v=13';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
