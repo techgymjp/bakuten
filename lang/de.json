@@ -1,5 +1,5 @@
 {
- "title": "Flickflack rückwärts",
+ "title": "Flickflack & Rückwärtssalto",
  "start": "Start",
  "how": "So wird gespielt",
  "set": "Einstellungen",
@@ -51,5 +51,24 @@
  "copy": "Link kopieren",
  "copied": "Kopiert",
  "home": "Zum Titel",
- "loading": "Wird geladen"
+ "loading": "Wird geladen",
+ "k1": "Flickflack rückwärts",
+ "k2": "Salto rückwärts",
+ "t3": "Warten",
+ "t4": "Hocken",
+ "t5": "Öffnen",
+ "c3": "Bis ganz oben warten",
+ "c4": "Halten zum Hocken",
+ "c5": "Loslassen zum Öffnen",
+ "g2": "Loslassen, solange du noch aufrecht stehst, und gerade nach oben springen.",
+ "g3": "Nicht berühren, bis der Körper ganz oben ist.",
+ "g4": "Am höchsten Punkt gedrückt halten. Mit umfassten Knien drehst du schneller.",
+ "g5": "Erreicht der Punkt den goldenen Teil des Rings, loslassen und den Körper öffnen.",
+ "b_late": "Früher loslassen, solange du noch aufrecht stehst",
+ "b_early": "Etwas warten, bis die Arme unten sind",
+ "b_wait": "Erst am höchsten Punkt hocken",
+ "b_slow": "Sofort hocken, wenn du oben bist",
+ "b_short": "Etwas länger gehockt bleiben",
+ "b_long": "Den Körper etwas früher öffnen",
+ "stext2": "Ich habe {n} von 6 Bewegungen des Rückwärtssaltos getroffen!"
 }

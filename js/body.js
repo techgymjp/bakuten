@@ -27,6 +27,14 @@ export function com(j) {
   return [x, y];
 }
 
+// 重心のまわりの回りにくさ（慣性モーメント）。丸まるほど小さくなり、速く回る
+export function inertia(j) {
+  const c = com(j), seg = [[j.head, j.head, .08], [j.sp[0], j.sp[4], .48], [j.sh, j.wr, .1], [j.sp[0], j.kn, .22], [j.kn, j.an, .12]];
+  let I = 0;
+  for (const [a, b, m] of seg) { const x = (a[0] + b[0]) / 2 - c[0], y = (a[1] + b[1]) / 2 - c[1]; I += m * (x * x + y * y + ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) / 12 + .006); }
+  return I;
+}
+
 export const hipFromAnkle = (q, a) => { const j = solve(q, [0, 0]); return [a[0] - j.an[0], a[1] - j.an[1]]; };
 export const hipFromWrist = (q, w) => { const j = solve(q, [0, 0]); return [w[0] - j.wr[0], w[1] - j.wr[1]]; };
 export const ankleAt = (toeX, fd) => [toeX - L.toe * Math.cos(fd * D), L.ankle * Math.abs(Math.cos(fd * D)) + L.toe * Math.max(0, -Math.sin(fd * D))];
@@ -70,5 +78,11 @@ export const POSE = {
   absorb: [338, -8, 72, 82, 118, 14, 0, 360],
   squat: [326, -24, 112, 122, 84, 18, 0, 360],
   finish: [360, 3, 0, 3, 168, 3, 4, 360],
+  dip: [-20, -8, 60, 60, -46, 8, 8, 0],
+  lean: [0, -8, 68, 58, -24, 8, 0, 0],
+  spring: [7, 9, -5, 2, 176, 3, 4, -60],
+  rise2: [0, 10, -6, 6, 174, 4, 6, 0],
+  tuck: [0, -48, 122, 132, 62, 50, -14, 0],
+  open: [0, -14, 48, 22, 118, 10, 4, 0],
   jump: [0, 4, -2, 2, 176, 2, 6, -60],
 };

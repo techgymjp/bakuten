@@ -1,5 +1,5 @@
 {
- "title": "Lộn ngược chống tay",
+ "title": "Lộn chống tay & Santo sau",
  "start": "Bắt đầu",
  "how": "Cách chơi",
  "set": "Cài đặt",
@@ -51,5 +51,24 @@
  "copy": "Sao chép liên kết",
  "copied": "Đã sao chép",
  "home": "Về màn hình chính",
- "loading": "Đang tải"
+ "loading": "Đang tải",
+ "k1": "Lộn ngược chống tay",
+ "k2": "Santo sau",
+ "t3": "Chờ",
+ "t4": "Co người",
+ "t5": "Mở người",
+ "c3": "Chờ đến điểm cao nhất",
+ "c4": "Giữ để co người",
+ "c5": "Thả để mở người",
+ "g2": "Thả ra khi người còn đứng thẳng và bật thẳng lên cao.",
+ "g3": "Đừng chạm cho đến khi cơ thể lên điểm cao nhất.",
+ "g4": "Ở điểm cao nhất, nhấn và giữ. Ôm gối co người sẽ xoay nhanh hơn.",
+ "g5": "Khi chấm tới phần màu vàng của vòng, thả ra để mở người.",
+ "b_late": "Thả sớm hơn, khi người còn đứng thẳng",
+ "b_early": "Chờ thêm chút nữa, đến khi tay vung xuống",
+ "b_wait": "Chờ đến điểm cao nhất rồi hãy co người",
+ "b_slow": "Co người ngay khi lên điểm cao nhất",
+ "b_short": "Giữ tư thế co người lâu hơn một chút",
+ "b_long": "Mở người sớm hơn một chút",
+ "stext2": "Tôi làm đúng {n} trên 6 động tác santo sau!"
 }

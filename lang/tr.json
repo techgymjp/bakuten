@@ -1,5 +1,5 @@
 {
- "title": "Geriye El Perendesi",
+ "title": "El Perendesi ve Geri Salto",
  "start": "Başla",
  "how": "Nasıl oynanır",
  "set": "Ayarlar",
@@ -51,5 +51,24 @@
  "copy": "Bağlantıyı kopyala",
  "copied": "Kopyalandı",
  "home": "Başlık ekranı",
- "loading": "Yükleniyor"
+ "loading": "Yükleniyor",
+ "k1": "Geriye El Perendesi",
+ "k2": "Geri Salto",
+ "t3": "Bekleme",
+ "t4": "Toplanma",
+ "t5": "Açılma",
+ "c3": "En tepeyi bekle",
+ "c4": "Toplanmak için basılı tut",
+ "c5": "Açılmak için bırak",
+ "g2": "Vücut hâlâ dikken bırak ve dümdüz yukarı sıçra.",
+ "g3": "Vücut en yüksek noktaya gelene kadar dokunma.",
+ "g4": "Tepede basılı tut. Dizlerine sarılınca daha hızlı dönersin.",
+ "g5": "Nokta halkanın altın kısmına gelince bırak ve vücudu aç.",
+ "b_late": "Daha erken, vücut hâlâ dikken bırak",
+ "b_early": "Biraz daha bekle, kollar aşağı insin",
+ "b_wait": "Toplanmadan önce en tepeyi bekle",
+ "b_slow": "Tepeye varır varmaz toplan",
+ "b_short": "Biraz daha uzun toplu kal",
+ "b_long": "Vücudu biraz daha erken aç",
+ "stext2": "Geri saltonun 6 hareketinden {n} tanesini tutturdum!"
 }

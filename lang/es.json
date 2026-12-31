@@ -1,5 +1,5 @@
 {
- "title": "Flic-flac hacia atrás",
+ "title": "Flic-flac y mortal atrás",
  "start": "Empezar",
  "how": "Cómo jugar",
  "set": "Ajustes",
@@ -51,5 +51,24 @@
  "copy": "Copiar enlace",
  "copied": "Copiado",
  "home": "Pantalla de título",
- "loading": "Cargando"
+ "loading": "Cargando",
+ "k1": "Flic-flac hacia atrás",
+ "k2": "Mortal atrás",
+ "t3": "Esperar",
+ "t4": "Agrupar",
+ "t5": "Abrir",
+ "c3": "Espera al punto más alto",
+ "c4": "Mantén para agruparte",
+ "c5": "Suelta para abrirte",
+ "g2": "Suelta mientras aún estás en vertical y salta recto hacia arriba.",
+ "g3": "No toques hasta que el cuerpo llegue al punto más alto.",
+ "g4": "Arriba del todo, mantén pulsado. Al abrazar las rodillas, giras más rápido.",
+ "g5": "Cuando el punto llegue a la parte dorada del anillo, suelta para abrir el cuerpo.",
+ "b_late": "Suelta antes, mientras aún estás en vertical",
+ "b_early": "Espera un poco más, hasta que bajen los brazos",
+ "b_wait": "Espera al punto más alto antes de agruparte",
+ "b_slow": "Agrúpate en cuanto llegues arriba",
+ "b_short": "Mantente agrupado un poco más",
+ "b_long": "Abre el cuerpo un poco antes",
+ "stext2": "¡Acerté {n} de los 6 movimientos del mortal atrás!"
 }

@@ -1,5 +1,5 @@
 {
- "title": "Flip arrière",
+ "title": "Flip et salto arrière",
  "start": "Commencer",
  "how": "Comment jouer",
  "set": "Réglages",
@@ -51,5 +51,24 @@
  "copy": "Copier le lien",
  "copied": "Copié",
  "home": "Écran titre",
- "loading": "Chargement"
+ "loading": "Chargement",
+ "k1": "Flip arrière",
+ "k2": "Salto arrière",
+ "t3": "Attendre",
+ "t4": "Grouper",
+ "t5": "Ouvrir",
+ "c3": "Attendez le sommet",
+ "c4": "Appuyez pour grouper",
+ "c5": "Relâchez pour ouvrir",
+ "g2": "Relâchez tant que vous êtes encore droit et sautez à la verticale.",
+ "g3": "Ne touchez pas l'écran avant le point le plus haut.",
+ "g4": "Au sommet, appuyez longuement. Genoux serrés, on tourne plus vite.",
+ "g5": "Quand le point atteint la partie dorée de l'anneau, relâchez pour ouvrir le corps.",
+ "b_late": "Relâchez plus tôt, tant que le corps est droit",
+ "b_early": "Attendez un peu, que les bras soient descendus",
+ "b_wait": "Attendez le sommet avant de grouper",
+ "b_slow": "Groupez dès que vous êtes au sommet",
+ "b_short": "Restez groupé un peu plus longtemps",
+ "b_long": "Ouvrez le corps un peu plus tôt",
+ "stext2": "J'ai réussi {n} des 6 mouvements du salto arrière !"
 }

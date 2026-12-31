@@ -1,5 +1,5 @@
 {
- "title": "Back Handspring",
+ "title": "Back Handspring & Backflip",
  "start": "Start",
  "how": "How to play",
  "set": "Settings",
@@ -51,5 +51,24 @@
  "copy": "Copy link",
  "copied": "Copied",
  "home": "Title screen",
- "loading": "Loading"
+ "loading": "Loading",
+ "k1": "Back Handspring",
+ "k2": "Backflip",
+ "t3": "Wait",
+ "t4": "Tuck",
+ "t5": "Open",
+ "c3": "Wait for the top",
+ "c4": "Hold to tuck",
+ "c5": "Let go to open",
+ "g2": "Let go while you are still standing tall, and jump straight up.",
+ "g3": "Do not touch until the body reaches its highest point.",
+ "g4": "Press and hold at the top. Hugging the knees makes you spin faster.",
+ "g5": "When the dot reaches the gold part of the ring, let go to open the body.",
+ "b_late": "Let go sooner, while you are still standing tall",
+ "b_early": "Wait a little longer, until the arms swing down",
+ "b_wait": "Wait for the top before you tuck",
+ "b_slow": "Tuck as soon as you reach the top",
+ "b_short": "Hold the tuck a little longer",
+ "b_long": "Open up a little sooner",
+ "stext2": "I matched {n} of the 6 moves of a backflip!"
 }

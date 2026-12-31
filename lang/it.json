@@ -1,5 +1,5 @@
 {
- "title": "Flic flac all'indietro",
+ "title": "Flic flac e salto indietro",
  "start": "Inizia",
  "how": "Come si gioca",
  "set": "Impostazioni",
@@ -51,5 +51,24 @@
  "copy": "Copia link",
  "copied": "Copiato",
  "home": "Schermata iniziale",
- "loading": "Caricamento"
+ "loading": "Caricamento",
+ "k1": "Flic flac all'indietro",
+ "k2": "Salto indietro",
+ "t3": "Attesa",
+ "t4": "Raccolta",
+ "t5": "Apertura",
+ "c3": "Aspetta il punto più alto",
+ "c4": "Tieni premuto per raccoglierti",
+ "c5": "Rilascia per aprirti",
+ "g2": "Rilascia finché il corpo è ancora dritto e salta in verticale.",
+ "g3": "Non toccare finché il corpo non è nel punto più alto.",
+ "g4": "In cima, tieni premuto. Abbracciando le ginocchia giri più veloce.",
+ "g5": "Quando il punto arriva alla parte dorata dell'anello, rilascia per aprire il corpo.",
+ "b_late": "Rilascia prima, finché il corpo è ancora dritto",
+ "b_early": "Aspetta ancora un po', finché le braccia scendono",
+ "b_wait": "Aspetta il punto più alto prima di raccoglierti",
+ "b_slow": "Raccogliti appena arrivi in cima",
+ "b_short": "Resta raccolto un po' di più",
+ "b_long": "Apri il corpo un po' prima",
+ "stext2": "Ho azzeccato {n} dei 6 movimenti del salto indietro!"
 }

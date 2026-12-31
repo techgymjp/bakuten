@@ -1,5 +1,5 @@
 {
- "title": "Handspring ke Belakang",
+ "title": "Handspring & Salto ke Belakang",
  "start": "Mulai",
  "how": "Cara bermain",
  "set": "Pengaturan",
@@ -51,5 +51,24 @@
  "copy": "Salin tautan",
  "copied": "Tersalin",
  "home": "Layar judul",
- "loading": "Memuat"
+ "loading": "Memuat",
+ "k1": "Handspring ke Belakang",
+ "k2": "Salto ke Belakang",
+ "t3": "Tunggu",
+ "t4": "Menekuk",
+ "t5": "Membuka",
+ "c3": "Tunggu sampai puncak",
+ "c4": "Tahan untuk menekuk",
+ "c5": "Lepas untuk membuka",
+ "g2": "Lepaskan saat tubuh masih tegak, lalu lompat lurus ke atas.",
+ "g3": "Jangan sentuh sampai tubuh mencapai titik tertinggi.",
+ "g4": "Di puncak, tekan dan tahan. Memeluk lutut membuat putaran lebih cepat.",
+ "g5": "Saat titik sampai di bagian emas cincin, lepaskan untuk membuka tubuh.",
+ "b_late": "Lepaskan lebih awal, saat tubuh masih tegak",
+ "b_early": "Tunggu sedikit lagi, sampai lengan terayun turun",
+ "b_wait": "Tunggu sampai puncak sebelum memeluk lutut",
+ "b_slow": "Peluk lutut begitu sampai di puncak",
+ "b_short": "Peluk lutut sedikit lebih lama",
+ "b_long": "Buka tubuh sedikit lebih awal",
+ "stext2": "Aku menepati {n} dari 6 gerakan salto ke belakang!"
 }

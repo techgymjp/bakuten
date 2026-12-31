@@ -1,5 +1,5 @@
 {
- "title": "Flic-flac para trás",
+ "title": "Flic-flac e mortal para trás",
  "start": "Começar",
  "how": "Como jogar",
  "set": "Ajustes",
@@ -51,5 +51,24 @@
  "copy": "Copiar link",
  "copied": "Copiado",
  "home": "Tela inicial",
- "loading": "Carregando"
+ "loading": "Carregando",
+ "k1": "Flic-flac para trás",
+ "k2": "Mortal para trás",
+ "t3": "Esperar",
+ "t4": "Grupar",
+ "t5": "Abrir",
+ "c3": "Espere o ponto mais alto",
+ "c4": "Segure para grupar",
+ "c5": "Solte para abrir",
+ "g2": "Solte enquanto ainda está na vertical e salte reto para cima.",
+ "g3": "Não toque até o corpo chegar ao ponto mais alto.",
+ "g4": "Lá no alto, toque e segure. Abraçar os joelhos faz girar mais rápido.",
+ "g5": "Quando o ponto chegar à parte dourada do anel, solte para abrir o corpo.",
+ "b_late": "Solte antes, enquanto ainda está na vertical",
+ "b_early": "Espere mais um pouco, até os braços descerem",
+ "b_wait": "Espere o ponto mais alto antes de grupar",
+ "b_slow": "Grupe assim que chegar ao alto",
+ "b_short": "Fique grupado um pouco mais",
+ "b_long": "Abra o corpo um pouco antes",
+ "stext2": "Acertei {n} dos 6 movimentos do mortal para trás!"
 }

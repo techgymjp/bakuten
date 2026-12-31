@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Mesher, limb } from './mesher.js?v=3';
-import { CFG } from './config.js?v=3';
-import { com, clamp, lerp } from './body.js?v=3';
-import { guidePoint, SPOT } from './game.js?v=3';
+import { Mesher, limb } from './mesher.js?v=4';
+import { CFG } from './config.js?v=4';
+import { com, clamp, lerp } from './body.js?v=4';
+import { guidePoint, SPOT } from './game.js?v=4';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -131,6 +131,10 @@ export class Stage {
     this.start = add(new T.CircleGeometry(.1, 28), flat('#fff6e0', .95, true), ...guidePoint(0), .3); this.start.renderOrder = 6;
     this.run = add(new T.CircleGeometry(.055, 20), flat('#fff6e0', .9, true), 0, 0, .3); this.run.renderOrder = 6;
     this.spot = add(new T.CircleGeometry(1, 28), flat('#ffd35c', .85), SPOT, .012, 0); this.spot.rotation.x = -Math.PI / 2; this.spot.scale.set(.2, .34, 1);
+    // バク宙：頂点の高さの線と、回転の輪
+    this.topBar = add(new T.PlaneGeometry(1.5, .03), flat('#ffd35c', .75, true), 0, 0, .24); this.topBar.renderOrder = 4;
+    this.ring = new Ribbon(49, flat('#fff6e0', .4, true)); this.zoneArc = new Ribbon(24, flat('#ffd35c', 1, true)); s.add(this.ring.mesh, this.zoneArc.mesh); this.zoneArc.mesh.renderOrder = 6;
+    this.needle = add(new T.CircleGeometry(.075, 24), flat('#ff5a36', 1, true), 0, 0, .34); this.needle.renderOrder = 7;
     // 体
     const lam = bodyMat(false), ref = bodyMat(true);
     this.me = new Mesher(light ? 9 : 14); this.co = new Mesher(light ? 8 : 12);
@@ -149,7 +153,7 @@ export class Stage {
   resize() {
     const w = innerWidth, h = innerHeight, a = w / h; this.w = w; this.h = h;
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.cap)); this.r.setSize(w, h, false);
-    this.vh = clamp(2.55 / a, 3.4, 6.2); this.ground = a < .8 ? .3 : .29;
+    this.vh = clamp(2.55 / a, this.tall ? 3.9 : 3.4, 6.2); this.ground = a < .8 ? .3 : .29;
     this.cam.aspect = a; this.cam.fov = 2 * Math.atan(this.vh / 2 / DIST) / D; this.cam.updateProjectionMatrix();
   }
   // 遅い端末では、細かさを自動で下げる
@@ -169,8 +173,9 @@ export class Stage {
   }
 
   draw(g, dt, ui) {
+    const tk = g.skill === 'tuck'; if (this.tall !== tk) { this.tall = tk; this.resize(); ui.snap = true; }
     const j = g.j, st = g.st, moved = ['push', 'land'].includes(st) || (st === 'done' && !g.lastFall);
-    this.wantX = moved ? g.lx - .7 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
+    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
     this.panel = st === 'done' ? clamp(ui.sheet - this.ground + .05, 0, .34) : 0;
     this.place(ui.snap, dt);
 
@@ -186,14 +191,25 @@ export class Stage {
     const showG = !ui.title && ['ready', 'hold'].includes(st), fx = x => this.cx + (x - this.cx) * (DIST - MAT_Z) / DIST;
     for (const m of [this.zone, this.rail, this.heel, this.dot, this.dot2, this.plumb, this.core]) m.visible = showG;
     if (showG) {
-      const R = CFG.release, a = fx(-.06 - R.from), b = fx(-.06 - R.to), lo = fx(-.62), hi = fx(.2), x = fx(Math.max(-.62, cg[0])), inz = st === 'hold' && g.inZone();
+      const R = tk ? CFG.tuck : CFG.release, a = fx(-.06 - R.from), b = fx(-.06 - R.to), lo = fx(-.62), hi = fx(tk ? .26 : .2), x = fx(Math.max(-.62, cg[0])), inz = st === 'hold' && g.inZone();
       this.zone.position.x = (a + b) / 2; this.zone.scale.x = a - b; this.rail.position.x = (lo + hi) / 2; this.rail.scale.x = hi - lo; this.heel.position.x = fx(-.06);
       this.dot.position.x = this.dot2.position.x = x; const k = inz ? 1.25 : 1; this.dot.scale.setScalar(k); this.dot2.scale.setScalar(k * (inz ? 1.15 : 1));
       this.core.position.set(cg[0], cg[1], .26); this.plumb.position.set(cg[0], cg[1] / 2, .25); this.plumb.scale.y = cg[1];
     }
+    // バク宙の目印
+    const fl = !ui.title && st === 'flip' ? g.fl : null, bar = !ui.title && tk && !!(st === 'takeoff' || (fl && !g.pressed));
+    this.topBar.visible = bar; if (fl) this.topBar.position.set(cg[0], g.top, .24); else if (bar) this.topBar.position.set(cg[0], 1.55, .24);
+    if (fl && !g.pressed) { const near = fl.t > CFG.tuck.waitFrom - .01; this.topBar.scale.y = near ? 2.2 : 1; this.core.visible = true; this.core.position.set(cg[0], cg[1], .3); this.core.scale.setScalar(near ? 1.9 : 1.4); } else this.core.scale.setScalar(1);
+    const rg = fl && g.pressed; this.ring.mesh.visible = this.needle.visible = !!rg; this.zoneArc.mesh.visible = !!(rg && g.zone && !g.opened);
+    if (rg) {
+      const at = p => { const a = (p + 90) * D; return [cg[0] + Math.cos(a) * .74, cg[1] + Math.sin(a) * .74]; };
+      this.ring.set(Array.from({ length: 49 }, (_, i) => at(i * 7.5)), .016, .32);
+      if (g.zone) this.zoneArc.set(Array.from({ length: 24 }, (_, i) => at(lerp(g.zone[0], g.zone[1], i / 23))), .05, .33);
+      const [x, y] = at(fl.P); this.needle.position.set(x, y, .34); this.needle.scale.setScalar(g.openNow() ? 1.35 : 1);
+    }
     // なぞる道
-    const tr = !ui.title && (st === 'takeoff' || st === 'air');
-    this.guide.mesh.visible = tr; this.spot.visible = tr || st === 'support';
+    const tr = !tk && !ui.title && (st === 'takeoff' || st === 'air');
+    this.guide.mesh.visible = tr; this.spot.visible = tr || (!tk && st === 'support');
     this.start.visible = tr && !g.stroke.length; this.run.visible = tr && !g.stroke.length;
     if (tr) { const b = 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * .9) % 1); this.run.position.set(x, y, .3); }
     this.spot.position.x = st === 'support' ? g.lx : SPOT;
@@ -273,7 +289,7 @@ export class Stage {
 
   // 先生。奥に立ち、支えが要る時に手を伸ばす
   coach(g, dt) {
-    const m = this.co, k = g.assist, near = clamp(g.hip[0] - .02, -2.5, -.7), want = g.assistOn ? near : g.st === 'ready' ? -1.25 : clamp(g.hip[0] - .6, -3, -1.15);
+    const m = this.co, k = g.assist, near = clamp(g.hip[0] - .02, -2.5, g.skill === 'tuck' ? -.4 : -.7), want = g.assistOn ? near : g.st === 'ready' ? -1.25 : clamp(g.hip[0] - .6, -3, -1.15);
     this.coX = lerp(this.coX, want, 1 - Math.exp(-dt * (g.assistOn ? 9 : 2.5))); if (dt === 0) this.coX = want;
     const br = Math.sin(g.t * 1.7) * .004, x = this.coX, z = -.62, b = k * .16, dip = k * clamp(.95 - g.hip[1], 0, .55) * .75; m.begin();
     const hip = [x, .94 - dip, z - b * .6], ch = [x, 1.4 - dip * 1.05 - b * .3 + br, z + b], hd = [x + clamp((g.hip[0] - x) * .15, -.03, .03), ch[1] + .275, ch[2] + .02 + b * .3], md = t => [x, lerp(hip[1], ch[1], t), lerp(hip[2], ch[2], t)];

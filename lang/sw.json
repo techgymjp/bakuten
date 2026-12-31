@@ -1,5 +1,5 @@
 {
- "title": "Kupinduka Nyuma kwa Mikono",
+ "title": "Kupinduka Nyuma kwa Mikono na Hewani",
  "start": "Anza",
  "how": "Jinsi ya kucheza",
  "set": "Mipangilio",
@@ -51,5 +51,24 @@
  "copy": "Nakili kiungo",
  "copied": "Imenakiliwa",
  "home": "Skrini ya mwanzo",
- "loading": "Inapakia"
+ "loading": "Inapakia",
+ "k1": "Kupinduka Nyuma kwa Mikono",
+ "k2": "Kupinduka Nyuma Hewani",
+ "t3": "Kusubiri",
+ "t4": "Kujikunja",
+ "t5": "Kujifungua",
+ "c3": "Subiri hadi kileleni",
+ "c4": "Shikilia ili kujikunja",
+ "c5": "Achia ili kujifungua",
+ "g2": "Achia mwili ukiwa bado wima, kisha ruka juu moja kwa moja.",
+ "g3": "Usiguse hadi mwili ufike mahali pa juu zaidi.",
+ "g4": "Kileleni, bonyeza na ushikilie. Kukumbatia magoti hukufanya uzunguke haraka.",
+ "g5": "Nukta ikifika kwenye sehemu ya dhahabu ya pete, achia ili kufungua mwili.",
+ "b_late": "Achia mapema zaidi, mwili ukiwa bado wima",
+ "b_early": "Subiri kidogo zaidi, hadi mikono ishuke",
+ "b_wait": "Subiri hadi kileleni kabla ya kujikunja",
+ "b_slow": "Jikunje mara tu unapofika kileleni",
+ "b_short": "Endelea kujikunja kwa muda kidogo zaidi",
+ "b_long": "Fungua mwili mapema kidogo",
+ "stext2": "Nimepatia {n} kati ya miondoko 6 ya kupinduka nyuma hewani!"
 }
