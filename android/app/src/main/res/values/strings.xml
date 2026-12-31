@@ -1,1 +1,9 @@
-<resources><string name="app_name">Handspring &amp; Backflip</string></resources>
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Backflip</string>
+    <string name="title_activity_main">Backflip</string>
+    <string name="package_name">jp.techgym.bakuten</string>
+    <string name="custom_url_scheme">jp.techgym.bakuten</string>
+    <!-- AdMob のアプリ ID。本番の ID が届くまで、Google 公式のテスト用を入れておく（空だと起動しない） -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

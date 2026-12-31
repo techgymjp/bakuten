@@ -200,5 +200,10 @@
  "ca": "Leuchtende Stelle drücken",
  "cb": "Langsam ziehen, Füße senken",
  "i5": "Handstand in die Brücke: Drücke die leuchtende Stelle, schwinge auf und warte im Handstand. Ziehe langsam die leuchtende Bahn, um die Füße zu senken, und halte die Brücke 2 Sekunden.",
- "i6": "Macaco: Halte gedrückt und geh in die Hocke, eine Hand hinter dir am Boden. Lass los zum Absprung, ziehe die tiefe Bahn und setze die andere Hand auf."
+ "i6": "Macaco: Halte gedrückt und geh in die Hocke, eine Hand hinter dir am Boden. Lass los zum Absprung, ziehe die tiefe Bahn und setze die andere Hand auf.",
+ "j0": "Ab diesem Element wiederholen?",
+ "j1": "Werbung ansehen und wiederholen",
+ "j2": "Ergebnis ansehen",
+ "j3": "Wiederholungen: {n}",
+ "j4": "Werbeeinstellungen"
 }

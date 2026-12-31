@@ -200,5 +200,10 @@
  "ca": "Bonyeza alama inayong'aa",
  "cb": "Fuata polepole, shusha miguu",
  "i5": "Kusimama kwa mikono hadi daraja: bonyeza alama inayong'aa ili usimame kwa mikono, kisha subiri. Fuata njia ya mwanga polepole kushusha miguu, kisha tulia kwenye daraja kwa sekunde 2.",
- "i6": "Macaco: bonyeza na ushikilie ili uchuchumae, mkono mmoja sakafuni nyuma yako. Achilia ili uruke, fuata njia ya chini na uweke mkono wa pili."
+ "i6": "Macaco: bonyeza na ushikilie ili uchuchumae, mkono mmoja sakafuni nyuma yako. Achilia ili uruke, fuata njia ya chini na uweke mkono wa pili.",
+ "j0": "Ujaribu tena kuanzia mtindo huu?",
+ "j1": "Tazama tangazo ujaribu tena",
+ "j2": "Ona matokeo",
+ "j3": "Majaribio ya tena: {n}",
+ "j4": "Mipangilio ya matangazo"
 }

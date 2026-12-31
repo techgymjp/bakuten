@@ -200,5 +200,10 @@
  "ca": "Parlayan işarete bas",
  "cb": "Yavaşça çiz, ayakları indir",
  "i5": "Amuttan köprüye: parlayan işarete basıp amuda kalk ve bekle. Ayakları indirmek için parlayan yolu yavaşça çiz, sonra köprüde 2 saniye dur.",
- "i6": "Macaco: basılı tutup çömel, bir elini arkada yere koy. Sıçramak için bırak, alçak yolu çiz ve diğer elini koy."
+ "i6": "Macaco: basılı tutup çömel, bir elini arkada yere koy. Sıçramak için bırak, alçak yolu çiz ve diğer elini koy.",
+ "j0": "Bu hareketten yeniden denensin mi?",
+ "j1": "Reklam izle ve yeniden dene",
+ "j2": "Sonucu gör",
+ "j3": "Yeniden deneme: {n}",
+ "j4": "Reklam ayarları"
 }

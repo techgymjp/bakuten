@@ -200,5 +200,10 @@
  "ca": "Pulsa la marca que brilla",
  "cb": "Traza despacio para bajar los pies",
  "i5": "Pino a puente: pulsa la marca que brilla para subir al pino y espera. Traza despacio el camino de luz para bajar los pies y mantén el puente 2 segundos.",
- "i6": "Macaco: mantén pulsado para agacharte con una mano en el suelo detrás. Suelta para saltar, traza el camino bajo y apoya la otra mano."
+ "i6": "Macaco: mantén pulsado para agacharte con una mano en el suelo detrás. Suelta para saltar, traza el camino bajo y apoya la otra mano.",
+ "j0": "¿Repetir desde este elemento?",
+ "j1": "Ver un anuncio y repetir",
+ "j2": "Ver el resultado",
+ "j3": "Repeticiones: {n}",
+ "j4": "Ajustes de anuncios"
 }

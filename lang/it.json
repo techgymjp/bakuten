@@ -200,5 +200,10 @@
  "ca": "Premi il segno luminoso",
  "cb": "Traccia piano per abbassare i piedi",
  "i5": "Verticale e ponte: premi il segno luminoso per salire in verticale e aspetta. Traccia piano il percorso luminoso per abbassare i piedi, poi tieni il ponte per 2 secondi.",
- "i6": "Macaco: tieni premuto per accovacciarti con una mano a terra dietro di te. Rilascia per saltare, traccia il percorso basso e appoggia l'altra mano."
+ "i6": "Macaco: tieni premuto per accovacciarti con una mano a terra dietro di te. Rilascia per saltare, traccia il percorso basso e appoggia l'altra mano.",
+ "j0": "Riprovare da questo elemento?",
+ "j1": "Guarda un annuncio e riprova",
+ "j2": "Vedi il risultato",
+ "j3": "Nuovi tentativi: {n}",
+ "j4": "Impostazioni annunci"
 }

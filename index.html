@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="反るバク転と、丸まるバク宙。指1本で、本物の動きの順番をたどるゲーム。Hold, release, trace the arch, push off.">
 <meta name="theme-color" content="#dfeaee">
+<!-- @web-only { -->
 <link rel="canonical" href="https://techgymjp.github.io/bakuten/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="バク転・バク宙 | Back Handspring &amp; Backflip">
@@ -22,13 +23,18 @@
 <meta name="twitter:title" content="バク転・バク宙 | Back Handspring &amp; Backflip">
 <meta name="twitter:description" content="反るバク転と、丸まるバク宙。指1本で、本物の動きの順番をたどるゲーム。">
 <meta name="twitter:image" content="https://techgymjp.github.io/bakuten/img/ogp4.jpg">
+<!-- @web-only } -->
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<!-- @web-only { -->
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- @web-only } -->
 <link rel="modulepreload" href="vendor/three.min.js">
+<!-- @web-only { -->
 <meta name="apple-mobile-web-app-title" content="バク転・バク宙">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"バク転・バク宙","alternateName":"Back Handspring & Backflip","url":"https://techgymjp.github.io/bakuten/","image":"https://techgymjp.github.io/bakuten/img/ogp4.jpg","description":"指1本で、バク転とバク宙の動きの順番をたどるゲーム。Trace the real order of a back handspring and a backflip with one finger.","genre":"Sports","gamePlatform":["Web browser","Android"],"applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"inLanguage":["ja","en","es","pt","de","fr","it","ko","zh-TW","id","ru","vi","tr","th","ar","hi","bn","ur","sw","ta"],"publisher":{"@type":"Organization","name":"TechGYM"}}</script>
-<link rel="stylesheet" href="style.css?v=10">
+<!-- @web-only } -->
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body class="title">
 <canvas id="view"></canvas>
@@ -65,6 +71,8 @@
   <p id="labText"></p>
   <div class="row"><button id="only" class="big" data-t="only"></button><button id="full" class="sub" data-t="full"></button></div>
 </section>
+
+<section id="redo" hidden><p data-t="j0"></p><p id="redoOf"></p><div class="row"><button id="redoAd" class="big" data-t="j1"></button><button id="redoNo" class="sub" data-t="j2"></button></div></section>
 
 <section id="eyes" hidden><p id="eyesWord" aria-live="off"></p><p id="eyesNum"></p><p id="eyesHelp" data-t="z1"></p><button id="eyesEnd" class="sub" data-t="z9"></button></section>
 
@@ -113,15 +121,18 @@
   <label class="line"><span data-t="y4"></span><input type="checkbox" id="mirror"></label>
   <label class="line"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span data-t="lang"></span></span><select id="lang"></select></label>
   <a class="priv" id="priv" href="privacy.html" target="_blank" rel="noopener" data-t="xp"></a>
+  <button id="adSet" class="link" data-t="j4" hidden></button><p id="ver" class="small" dir="ltr" hidden></p>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
 
+<!-- @web-only { -->
 <dialog id="sharing">
   <h2 data-t="share"></h2>
   <img id="simg" alt=""><p id="stext"></p>
   <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button><a id="ssave" download="bakuten.jpg" data-t="xs"></a></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
-<script type="module" src="js/main.js?v=10"></script>
+<!-- @web-only } -->
+<script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

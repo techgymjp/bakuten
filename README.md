@@ -26,25 +26,55 @@
 | `lang/` | 20言語の文章 |
 | `sw.js`、`manifest.webmanifest` | オフライン対応と、ホーム画面への追加 |
 | `privacy.html` | データの扱い |
-| `android/` | Android アプリ |
+| `js/ads.js` | 広告（アプリだけ） |
+| `android/`、`capacitor.config.json` | Android アプリ（Capacitor） |
+| `scripts/build-web.js` | アプリに入れるファイルを `www/` にまとめる |
+| `docs/` | Google Play の掲載文と画像、APK の QR コード |
 | `tools/figure.py` | `assets/` の作り直し（MakeHuman の CC0 のデータが要る） |
 | `tools/images.mjs` | 共有用の画像とアイコンの作り直し |
 
 組み立ての作業は要りません。`python3 -m http.server 8123` を実行し、http://localhost:8123/ を開くと動きます。
 `main` に送った内容が、GitHub Pages でそのまま公開されます。
 
-内容を変えたら、`index.html` と `js/` の中の `?v=10` と、`sw.js` の `V` の数字を、すべて同じ数だけ上げます。古いファイルとの混在を防ぐためです。
+内容を変えたら、`index.html` と `js/` の中の `?v=11` と、`sw.js` の `V` の数字を、すべて同じ数だけ上げます。古いファイルとの混在を防ぐためです。
 
 ## Android アプリ
 
-ウェブ版をそのまま中に入れたアプリです。通信の権限は持ちません。JDK 17 以上、Gradle 8.13 以上、Android SDK 36 で組み立てます。
+[Capacitor](https://capacitorjs.com/) 8 で、ゲームのファイルをアプリの中に入れています。通信がなくても遊べます。パッケージ名は `jp.techgym.bakuten` です（Google Play に一度出すと変えられません）。
 
-```
-cd android
-gradle assembleDebug    # 手元で試す APK
-gradle bundleRelease    # Google Play に出す AAB
+確認用の APK（デバッグ署名、テスト広告）は、`main` に送るたびに GitHub Actions が作ります。
+
+- リリース画面: https://github.com/techgymjp/bakuten/releases/tag/android-latest
+- APK を直接: https://github.com/techgymjp/bakuten/releases/latest/download/bakuten.apk
+
+<img src="docs/apk-qr.png" alt="リリース画面の QR コード" width="180">
+
+手元で組み立てる時は、Node.js 22、JDK 21、Android SDK 36 を使います。
+
+```bash
+npm ci
+npm run android:sync
+cd android && ./gradlew assembleDebug
 ```
 
-AAB の署名には、環境変数 `BAKUTEN_KEYSTORE`、`BAKUTEN_STORE_PASSWORD`、`BAKUTEN_KEY_ALIAS`、`BAKUTEN_KEY_PASSWORD` を渡します。渡さない時は、署名のない AAB ができます。鍵はリポジトリに入れません。
+### 広告（Google AdMob、アプリだけ）
+
+| 広告 | 出す場面 |
+|---|---|
+| バナー | タイトル、あそびかた、結果の画面の下 |
+| 全画面 | 遊び始める時、「もう1回」、タイトルに戻る時、あそびかたを閉じた時 |
+| 見ると得をする広告 | つなげる技と発表会で転んだ時、その技からやり直せる（1回の演技で5回まで。回数は結果に出す） |
+
+- ウェブ版には出しません。アプリでも、「先生に言われたこと」「目を閉じて」「お手本」「見くらべ」の復習の画面には出しません。
+- 小さな子も遊ぶので、子ども向けの扱い、だれが見てもよい内容、好みに合わせない広告だけを頼みます。
+- 広告ユニットの ID は `js/ads.js` の `production`、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` に入れます。本番の ID が空の種類は、本番の組み立てでは出ません。
+- Google Play に出す AAB は、GitHub の Secrets に `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` がある時だけ、本番の広告で作ります。鍵とパスワードはリポジトリに入れません。
+- `index.html` と `js/main.js` の `@web-only` の部分は、アプリに入れる時に取り除きます。
+
+掲載文と申告の答えは [docs/store/listing.md](docs/store/listing.md) にあります。
+
+## ライセンス
+
+著作権はテックジム株式会社にあります。許可なく複製、改変、再配布、公開、販売はできません。受講生が学習のために使うことは認めます。くわしくは [LICENSE](LICENSE) をご覧ください。同梱の部品は、それぞれの権利に従います。
 
 素材の出どころは [CREDITS.md](CREDITS.md) にあります。

@@ -200,5 +200,10 @@
  "ca": "Appuie sur la marque lumineuse",
  "cb": "Trace lentement pour descendre les pieds",
  "i5": "Équilibre vers pont : appuie sur la marque lumineuse pour monter à l'équilibre, puis attends. Trace lentement le chemin lumineux pour descendre les pieds, et tiens le pont 2 secondes.",
- "i6": "Macaco : reste appuyé pour t'accroupir, une main au sol derrière toi. Relâche pour sauter, trace le chemin bas et pose l'autre main."
+ "i6": "Macaco : reste appuyé pour t'accroupir, une main au sol derrière toi. Relâche pour sauter, trace le chemin bas et pose l'autre main.",
+ "j0": "Recommencer à partir de cette figure ?",
+ "j1": "Voir une pub et recommencer",
+ "j2": "Voir le résultat",
+ "j3": "Nouveaux essais : {n}",
+ "j4": "Paramètres des annonces"
 }

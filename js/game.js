@@ -1,8 +1,8 @@
-import { CFG } from './config.js?v=10';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=10';
+import { CFG } from './config.js?v=11';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=11';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
-import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=10';
+import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=11';
 
 const B = CFG.bridge, W = CFG.kick, C = CFG.macaco, GUIDE = { bridge: B.guide, kick: W.guide, macaco: C.guide }, guideOf = el => GUIDE[el] || CFG.guide;
 const Y = CFG.layout, O = CFG.round;
@@ -58,6 +58,8 @@ export class Game {
     for (const i of [0, 7]) if (q[i] > 180) q[i] -= 360;
     this.all.push(this.res); this.ei++; this.ox += foot; this.start(); Object.assign(this, { q, hip, tw: null, linked: q.slice(), t, flat, f, hist, auto, down: true }); this.pose(); this.on('element', this.ei); this.go(kick ? 'turn' : this.el === 'macaco' ? 'msq' : 'hold');
   }
+  // 転んだ技だけを、同じ場所からやり直す
+  redo() { const { t } = this; this.start(); this.t = t; this.linked = null; this.on('element', this.ei); this.go('ready'); }
   // ブリッジから起き上がった後。立った形から、次の技を始める
   after() {
     const { t, auto, f, down } = this; this.all.push(this.res); this.ei++; this.ox += F2 - (this.el === 'kick' ? F0 : 0); this.start(); Object.assign(this, { t, auto, f, down, linked: null }); this.on('element', this.ei); this.go('ready'); this.cut = true;

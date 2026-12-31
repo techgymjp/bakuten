@@ -200,5 +200,10 @@
  "ca": "Nhấn vào dấu sáng",
  "cb": "Vẽ chậm để hạ chân",
  "i5": "Trồng chuối xuống cầu: nhấn vào dấu sáng để trồng chuối rồi chờ. Vẽ chậm theo đường sáng để hạ chân, rồi giữ tư thế cầu 2 giây.",
- "i6": "Macaco: nhấn giữ để ngồi xổm, một tay chống sàn phía sau. Thả để bật lên, vẽ theo đường thấp và đặt tay còn lại."
+ "i6": "Macaco: nhấn giữ để ngồi xổm, một tay chống sàn phía sau. Thả để bật lên, vẽ theo đường thấp và đặt tay còn lại.",
+ "j0": "Làm lại từ động tác này?",
+ "j1": "Xem quảng cáo và làm lại",
+ "j2": "Xem kết quả",
+ "j3": "Số lần làm lại: {n}",
+ "j4": "Cài đặt quảng cáo"
 }

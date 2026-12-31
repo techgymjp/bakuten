@@ -1,20 +1,27 @@
-import { CFG, URL_GAME } from './config.js?v=10';
-import { Game } from './game.js?v=10';
-import { load } from './figure.js?v=10';
-import { Stage } from './scene.js?v=10';
-import { pilot, snap, film, Compare } from './replay.js?v=10';
-import { Eyes } from './eyes.js?v=10';
-import * as snd from './sound.js?v=10';
+import { CFG, URL_GAME } from './config.js?v=11';
+import { Game } from './game.js?v=11';
+import { load } from './figure.js?v=11';
+import { Stage } from './scene.js?v=11';
+import { pilot, snap, film, Compare } from './replay.js?v=11';
+import { Eyes } from './eyes.js?v=11';
+import { Ads } from './ads.js?v=11';
+import * as snd from './sound.js?v=11';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
 const store = { get: (k, d) => { try { return localStorage.getItem('bakuten.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('bakuten.' + k, v); } catch { } } };
 // アプリの「戻る」。閉じる物がなければ false を返し、アプリを終える
-window.bakutenBack = () => { const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; } if (eyes) { endEyes(); return true; } if (!ui.title) { toTitle(); return true; } return false; };
+window.bakutenBack = () => { const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; } if (eyes) { endEyes(); return true; } if (!ui.title) { goHome(); return true; } return false; };
 const light = matchMedia('(pointer:coarse)').matches, pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
-const WHO = ['kid', 'me', 'old'], APP = window.BakutenApp; let who = WHO.includes(store.get('who', '')) ? store.get('who', '') : 'me';
+const WHO = ['kid', 'me', 'old'];
+// アプリの中か。声とシェアは、端末の機能を使う
+const CAP = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null, APP = CAP && {
+  say: (text, lang, rate) => CAP.Bakuten?.say({ text, lang, rate }), hush: () => CAP.Bakuten?.hush(),
+  async share(text, data) { let files; if (data) try { files = [(await CAP.Bakuten.picture({ data })).uri]; } catch { } try { await CAP.Share.share({ text, files }); } catch { } },
+};
+ let who = WHO.includes(store.get('who', '')) ? store.get('who', '') : 'me';
 const figs = Promise.all([load(who).catch(() => { who = 'me'; return load('me'); }), load('coach')]); figs.catch(() => { });
-const debug = location.hash === '#debug';
+const debug = location.hash === '#debug'; // @web-only
 
 let tx = {}, lang = 'ja', last = { n: 0 }, vib = store.get('vib', '1') === '1', ready = false;
 const ui = { title: true, snap: true, look: 'side', calm: store.get('blink', '1') !== '1', t: 0, sheet: 0 };
@@ -34,7 +41,7 @@ const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" 
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
 const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=10`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=11`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -50,7 +57,7 @@ async function setLang(l) {
   $('who').textContent = ''; WHO.forEach((w, i) => $('who').add(new Option(tx['y' + (6 + i)], w))); $('who').value = who; viewName();
   $('lvHandT').textContent = `${tx.level}: ${tx.k1}`; $('lvTuckT').textContent = `${tx.level}: ${tx.k2}`;
   [...$('faults').children].forEach((b, i) => { b.textContent = tx['f' + (i + 1)]; });
-  $('home').ariaLabel = tx.home; $('lang').value = l; labels();
+  $('home').ariaLabel = tx.home; $('lang').value = l; if (CAP) $('priv').href = `https://techgym.jp/privacy-policy${l === 'ja' ? '' : '-en'}/`; labels();
   $('speeds').textContent = '';
   CFG.speeds.forEach((s, i) => { const b = document.createElement('label'), n = document.createElement('input'), t = document.createElement('span'); n.type = 'radio'; n.name = 'speed'; n.value = i; n.checked = i === game.speed; t.textContent = speedName(i); b.append(n, t); $('speeds').append(b); });
   $('pace').textContent = speedName(game.speed); $('pace').ariaLabel = tx.speed + ' ' + speedName(game.speed);
@@ -80,12 +87,26 @@ const EV = {
     const e = $('dots').children[game.moves.indexOf(k)]; e.className = ok ? 'y' : 'n'; if (ok) snd.play('ok', .6, 1 + Object.keys(game.res).length * .09, true); },
   done: r => {
     if (game.part) { partDone(); return; }
-    last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : daily ? dayDone(r) : game.skill === 'show' ? '' : advance(r); if (all) snd.play('all');
-    $('score').textContent = all ? tx.a_all : r.of > 9 ? `${r.n} / ${r.of}` : tx.res.replace('6', r.of).replace('৬', bn(r.of)).replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br || (game.skill === 'show' && !daily); if (daily && dayLeft() < 1) $('again').textContent = tx.home;
-    $('moves').classList.toggle('long', r.els.length > 4); $('moves').textContent = ''; if (r.els.length > 1) for (const { el, oks } of r.els) { const e = document.createElement('li'), n = oks.filter(Boolean).length; e.className = n === oks.length ? 'y' : ''; e.textContent = `${tx[KN[el]]} ${n}/${oks.length}`; $('moves').append(e); } else r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.el][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
-    body.classList.add('over'); $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; doneAt = performance.now();
+    if (canRedo()) { askRedo(r); return; } result(r);
   },
 };
+function result(r) {
+    banner(true); last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : daily ? dayDone(r) : game.skill === 'show' ? '' : advance(r); if (all) snd.play('all');
+    $('score').textContent = all ? tx.a_all : r.of > 9 ? `${r.n} / ${r.of}` : tx.res.replace('6', r.of).replace('৬', bn(r.of)).replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br || (game.skill === 'show' && !daily); if (daily && dayLeft() < 1) $('again').textContent = tx.home;
+    $('moves').classList.toggle('long', r.els.length > 4); $('moves').textContent = ''; if (r.els.length > 1) for (const { el, oks } of r.els) { const e = document.createElement('li'), n = oks.filter(Boolean).length; e.className = n === oks.length ? 'y' : ''; e.textContent = `${tx[KN[el]]} ${n}/${oks.length}`; $('moves').append(e); } else r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.el][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
+    body.classList.add('over'); $('result').hidden = false; if (redos) { $('prog').hidden = false; $('prog').textContent = tx.j3.replace('{n}', redos); } ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12 + gap()) / stage.h : 0; doneAt = performance.now();
+}
+// ---- 広告（アプリだけ）。復習の画面では出さない
+let review = false, turning = false, redos = 0, asking = null;
+const gap = () => parseFloat(document.documentElement.style.getPropertyValue('--bh')) || 0;
+const banner = v => { if (!Ads.on) return; const d = document.querySelector('dialog[open]'); Ads.banner(!review && !turning && !asking && (ui.title ? !d || d.id === 'how' : (v || !$('result').hidden) && !d)); };
+const withAd = async f => { if (!Ads.on || review) { f(); return; } if (turning) return; turning = true; banner(); await Ads.full(); turning = false; f(); };
+// つなげる技で転んだ時、広告を見ると、その技からやり直せる
+const canRedo = () => Ads.canReward && game.seq.length > 1 && !daily && !review && redos < CFG.redo.max && ['sit', 'catch'].includes(game.lastFall);
+function askRedo(r) { const X = CFG.redo; asking = { r, id: setTimeout(() => { $('redoOf').textContent = `${tx[KN[game.el]]}  ${redos}/${X.max}`; $('redo').hidden = false; body.classList.add('over'); asking.id = setTimeout(() => endAsk(false), X.show * 1000); }, X.wait * 1000) }; }
+function endAsk(ok) { if (!asking) return; clearTimeout(asking.id); const { r } = asking; asking = null; $('redo').hidden = true; if (!ok) { result(r); return; } redos++; body.classList.remove('over'); rec = rec.filter(s => s.ei < game.ei); for (const k in marks) if (parseInt(k) >= game.ei) delete marks[k]; $('cue').textContent = ''; cueKey = '!'; ui.snap = true; game.redo(); }
+$('redoNo').onclick = () => endAsk(false);
+$('redoAd').onclick = async () => { if (!asking || Ads.showing) return; clearTimeout(asking.id); $('redo').hidden = true; endAsk(await Ads.reward()); };
 const lvl = { hand: +store.get('lv.hand', '0') & 3, tuck: +store.get('lv.tuck', '0') & 3, hard: store.get('lv.hard', '0') === '3' ? 3 : 0 }, cnt = { hand: +store.get('n.hand', '0') || 0, tuck: +store.get('n.tuck', '0') || 0 }; for (const k in HARD) cnt[k] = +store.get('n.' + k, '0') || 0;
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 // 上の丸。つなげる技では、いまの動きの分だけを出す
@@ -127,10 +148,10 @@ game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
 pace = game.speed; let doneAt = 0, cueKey = null, stage;
 
 function fresh() {
-  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br || game.skill === 'kick'); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  if (asking) { clearTimeout(asking.id); asking = null; } $('redo').hidden = true; redos = 0; if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br || game.skill === 'kick'); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
   $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
   game.reset(); dots(0); $('result').hidden = true; ui.snap = true; snd.distant(false); }
-function toTitle() { game.part = null; daily = false; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
+function toTitle() { game.part = null; daily = false; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; review = false; body.classList.add('title'); }
 
 // ---- 見くらべ
 function lab(text, over) { $('labText').textContent = text; $('lab').hidden = false; $('only').hidden = !!over; ui.sheet = stage.w / stage.h < .8 ? ($('lab').offsetHeight + 12) / stage.h : 0; }
@@ -200,7 +221,7 @@ view.addEventListener('pointerdown', e => {
   if (cmp) { if (cmp.held) { cmp.held = false; $('cue').textContent = ''; } else if (cmp.kind === 'mine') endWatch(); return; }
   if (game.auto && game.st !== 'done') return;
   fresher = ''; if (game.part && streak >= CFG.streak) return;
-  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (toHand || (daily && dayLeft() < 1)) { again(); return; } fresh(); frame(0); }
+  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (asking) return; if (Ads.on || toHand || (daily && dayLeft() < 1)) { again(); return; } fresh(); frame(0); }
   snd.unlock(); pid = e.pointerId; try { view.setPointerCapture(pid); } catch { } game.press(...at(e));
 });
 view.addEventListener('pointermove', e => { if (e.pointerId === pid && !game.auto) game.move(...at(e)); });
@@ -259,9 +280,9 @@ for (const b of document.querySelectorAll('[data-a=close]')) b.onclick = () => b
 const care = k => { $('w7').hidden = !(HARD[k] || k === 'show'); const first = store.get('safe', '') !== '1'; $('safe').hidden = !first; $('notice').showModal(); $('notice').scrollTop = 0; }; // 最初の1回だけ、くわしい注意も見せる
 const pick = (s, d = false) => { chosen = s; wantDay = d; pend = null; care(s); }; let chosen = 'hand', wantDay = false;
 $('start').onclick = () => pick('bridge'); $('start1').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
-$('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); daily = !pend && wantDay; if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
-$('home').onclick = toTitle; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => open('settings');
-const again = () => { if (daily && dayLeft() < 1) toTitle(); else if (toHand) pick('hand'); else fresh(); }; $('again').onclick = again; $('same').onclick = fresh; $('cmp').onclick = compare;
+$('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); review = !!pend; withAd(() => { daily = !pend && wantDay; if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } }); };
+const goHome = () => { if (cmp) review = true; withAd(toTitle); }; $('home').onclick = goHome; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => { $('adSet').hidden = !Ads.privacy; open('settings'); }; $('adSet').onclick = Ads.options; $('how').addEventListener('close', () => { if (ui.title) withAd(() => { }); });
+const again = () => { if (daily && dayLeft() < 1) goHome(); else if (toHand) pick('hand'); else withAd(fresh); }; $('again').onclick = again; $('same').onclick = () => withAd(fresh); $('cmp').onclick = compare;
 $('revBtn').onclick = () => open('rev');
 [...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; care(); }); });
 $('only').onclick = () => { game.part = PART[fault - 1]; streak = 0; fresh(); };
@@ -284,20 +305,25 @@ $('share').onclick = async () => {
   let pic = null; try { pic = await picture(); } catch { }
   const text = `${HARD[game.skill] || game.skill === 'show' ? tx.stext4.replace('{x}', tx[KN[game.skill]]).replace('{of}', last.of).replace('{n}', last.n) : ({ bridge: tx.stext3, tuck: tx.stext2 }[game.skill] || tx.stext).replace('{n}', last.n)} #techgym`;
   if (APP?.share) { const r = new FileReader(); r.onload = () => APP.share(`${text} ${URL_GAME}`, String(r.result).split(',')[1] || ''); if (pic) r.readAsDataURL(pic); else APP.share(`${text} ${URL_GAME}`, ''); return; }
+  // @web-only {
   if (light && navigator.share) { const files = pic ? [new File([pic], 'bakuten.jpg', { type: 'image/jpeg' })] : [], d = files.length && navigator.canShare?.({ files }) ? { files, text: `${text} ${URL_GAME}` } : { text, url: URL_GAME }; try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const t = encodeURIComponent(text), u = encodeURIComponent(URL_GAME);
   $('stext').textContent = `${text} ${URL_GAME}`; $('copy').textContent = tx.copy;
   $('sx').href = `https://twitter.com/intent/tweet?text=${t}&url=${u}`; $('sl').href = `https://line.me/R/msg/text/?${t}%20${u}`; $('sf').href = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
   if (pic) { if (purl) URL.revokeObjectURL(purl); purl = URL.createObjectURL(pic); $('simg').src = $('ssave').href = purl; } $('simg').hidden = $('ssave').hidden = !pic;
   $('sharing').showModal();
+  // @web-only }
 };
+// @web-only {
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText($('stext').textContent); $('copy').textContent = tx.copied; }
   catch { const r = document.createRange(); $('stext').style.userSelect = $('stext').style.webkitUserSelect = 'text'; r.selectNodeContents($('stext')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 };
+// @web-only }
 
 // ---- 毎回の描画
 function frame(dt) {
+  banner();
   ui.t += dt; if (dt && !document.querySelector('dialog[open]')) { let d = Math.min(dt, .1); while (d > 0) { const s = Math.min(d, 1 / 60); if (!cmp) { if (game.auto) pilot(game); if (!ui.title && !['ready', 'wait', 'done'].includes(game.st)) rec.push(snap(game)); game.update(s); } d -= s; } if (game.part && game.st === 'done' && ui.t > partAt) fresh(); }
   if (eyes) { eyes.step(dt); return; }
   const g = cmp ? stepWatch(document.querySelector('dialog[open]') ? 0 : dt) : game; cue(); stage.draw(g, dt, ui); ui.snap = false;
@@ -310,7 +336,7 @@ function loop(now) {
   if (light && dt < .0125) return; // 120Hzの端末でも60回まで
   prev = now; frame(Math.min(dt, .1)); if (!still) stage.pace(dt);
 }
-document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden); if (document.hidden) { pid = null; endEyes(); if (!ui.title && !cmp && game.st !== 'done') fresh(); } prev = performance.now(); });
+document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden || Ads.showing); if (document.hidden && !Ads.showing) { pid = null; endEyes(); if (!ui.title && !cmp && game.st !== 'done') fresh(); } prev = performance.now(); });
 addEventListener('resize', () => { if (stage) { stage.resize(); ui.snap = true; } });
 
 // ---- 準備。音も絵も作り終えてから「はじめる」を押せるようにする
@@ -324,7 +350,13 @@ addEventListener('resize', () => { if (stage) { stage.resize(); ui.snap = true; 
   await new Promise(r => setTimeout(r)); stage = new Stage(view, light, await figs); frame(0); bar(.4);
   await Promise.all([L, snd.loadSound(v => bar(.4 + .6 * v))]);
   ready = true; $('start').disabled = false; labels(); $('load').style.visibility = 'hidden';
+  // @web-only {
   if (debug) window.bk = { get cmp() { return cmp; }, get eyes() { return eyes; }, picture, lvl, game, stage, ui, frame, fresh, setLang, stop: v => { busy = v; } };
+  // @web-only }
+  // アプリだけ：戻るボタン、データの扱い、広告
+  if (CAP) { CAP.App?.addListener('backButton', () => { if (!Ads.showing && !turning && !bakutenBack()) CAP.App.exitApp(); }); $('ver').textContent = window.APP_VERSION || ''; $('ver').hidden = false; Ads.start(v => snd.sleep(v)); }
   prev = performance.now(); requestAnimationFrame(loop);
+  // @web-only {
   if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:' || location.hash === '#sw') navigator.serviceWorker.register('sw.js').catch(() => { });
+  // @web-only }
 })();

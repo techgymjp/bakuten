@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.bakuten",
+  "appName": "バク転",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#dfeaee"
+  }
+}

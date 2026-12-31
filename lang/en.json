@@ -200,5 +200,10 @@
  "ca": "Press the glowing mark",
  "cb": "Slowly trace the feet down",
  "i5": "Handstand to bridge: press the glowing mark to kick up, and wait in the handstand. Slowly trace the glowing path to lower the feet, then hold the bridge for 2 seconds.",
- "i6": "Macaco: press and hold to squat with one hand on the floor behind you. Let go to jump, then trace the low path and place the other hand."
+ "i6": "Macaco: press and hold to squat with one hand on the floor behind you. Let go to jump, then trace the low path and place the other hand.",
+ "j0": "Try again from this skill?",
+ "j1": "Watch an ad and retry",
+ "j2": "See the result",
+ "j3": "Retries: {n}",
+ "j4": "Ad settings"
 }

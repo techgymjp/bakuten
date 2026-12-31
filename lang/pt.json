@@ -200,5 +200,10 @@
  "ca": "Pressione a marca que brilha",
  "cb": "Trace devagar para descer os pés",
  "i5": "Parada para ponte: pressione a marca que brilha para subir à parada de mãos e espere. Trace devagar o caminho de luz para descer os pés e segure a ponte por 2 segundos.",
- "i6": "Macaco: segure para agachar com uma mão no chão atrás. Solte para saltar, trace o caminho baixo e apoie a outra mão."
+ "i6": "Macaco: segure para agachar com uma mão no chão atrás. Solte para saltar, trace o caminho baixo e apoie a outra mão.",
+ "j0": "Tentar de novo a partir deste movimento?",
+ "j1": "Ver um anúncio e repetir",
+ "j2": "Ver o resultado",
+ "j3": "Repetições: {n}",
+ "j4": "Configurações de anúncios"
 }
