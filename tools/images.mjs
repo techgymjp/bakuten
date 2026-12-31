@@ -7,7 +7,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 const p = await b.newPage({ viewport: { width: 1200, height: 630 }, locale: 'ja-JP' });
 await p.goto('http://localhost:8123/#debug'); await p.waitForFunction(() => window.bk);
 await p.evaluate(async () => {
-  const { guidePoint } = await import('/js/game.js?v=8'), { game: g, stage: s, ui, frame } = bk; bk.stop(true);
+  const { guidePoint } = await import('/js/game.js?v=9'), { game: g, stage: s, ui, frame } = bk; bk.stop(true);
   const F = n => { for (let i = 0; i < n; i++) frame(1 / 60); };
   ui.title = false; document.body.classList.remove('title'); F(3); g.press(0, 1, .5); while (!g.inZone()) F(1); F(14); g.release(); F(26);
   g.press(...guidePoint(0), .5); for (let i = 1; i <= 46; i++) { g.move(...guidePoint(i / 60), .5); F(1); }

@@ -1,6 +1,6 @@
 // 目を閉じて：声と音と振動だけで、技の間を取る。
-import { film } from './replay.js?v=8';
-import { CFG } from './config.js?v=8';
+import { film } from './replay.js?v=9';
+import { CFG } from './config.js?v=9';
 
 // お手本の動きから、4つの操作の時刻（秒）を取り出す
 export function beats(skill, speed) {

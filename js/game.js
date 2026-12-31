@@ -1,8 +1,10 @@
-import { CFG } from './config.js?v=8';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=8';
+import { CFG } from './config.js?v=9';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=9';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
-const B = CFG.bridge, guideOf = skill => skill === 'bridge' ? B.guide : CFG.guide;
+import { kickOver, squatDown, macaco, hands, onFloor, PLACE } from './more.js?v=9';
+
+const B = CFG.bridge, W = CFG.kick, C = CFG.macaco, GUIDE = { bridge: B.guide, kick: W.guide, macaco: C.guide }, guideOf = el => GUIDE[el] || CFG.guide;
 const Y = CFG.layout, O = CFG.round;
 export const guidePoint = (s, skill) => {
   if (skill === 'layout') return [Y.x, Y.y - s * Y.len];
@@ -10,9 +12,9 @@ export const guidePoint = (s, skill) => {
   const G = guideOf(skill); const a = lerp(G.start, 180, s) * D; return [G.cx + G.rx * Math.cos(a), G.ry * Math.sin(a)]; };
 export const SPOT = guidePoint(1)[0];
 const MOVES = { bridge: ['lift', 'arch', 'still', 'down'], hand: ['swing', 'release', 'arch', 'hold', 'flick', 'land'], tuck: ['swing', 'release', 'wait', 'tuck', 'open', 'land'],
-  layout: ['swing', 'release', 'lead', 'line', 'reach', 'land'], twist: ['swing', 'release', 'lead', 'line', 'spin', 'land'], round: ['one', 'two', 'hold', 'flick', 'land'] };
+  layout: ['swing', 'release', 'lead', 'line', 'reach', 'land'], twist: ['swing', 'release', 'lead', 'line', 'spin', 'land'], round: ['one', 'two', 'hold', 'flick', 'land'], kick: ['plant', 'stand', 'over', 'stay'], macaco: ['squat', 'kick', 'low', 'two', 'land'] };
 // 技ごとの、動きの並び。前の着地が、次の技の長押しになる
-export const SEQ = { bridge: ['bridge'], hand: ['hand'], tuck: ['tuck'], round: ['round'], layout: ['layout'], twist: ['twist'], rohand: ['round', 'hand'], series: ['hand', 'hand', 'hand'] };
+export const SEQ = { bridge: ['bridge'], hand: ['hand'], tuck: ['tuck'], round: ['round'], kick: ['kick'], macaco: ['macaco'], layout: ['layout'], twist: ['twist'], rohand: ['round', 'hand'], series: ['hand', 'hand', 'hand'] };
 export const UP = ['tuck', 'layout', 'twist'];
 // ロンダートの前半。手を着く所を 0 とした、進む向きを前とする形：[腰x, 腰y, 骨盤, 反り, 股, 膝, 腕, 肘, 首, 足先, 前後の開き, 左右の開き]
 const RIN = [[0, [-.96, .92, 0, 0, 0, 3, 168, 3, 2, 0, 0, 0]], [.36, [-.66, .82, -24, 0, 16, 26, 168, 3, 6, 0, 32, 0]], [.7, [-.44, .9, -88, 0, 46, 12, 172, 4, 14, -20, 52, 0]], [1, [-.2, 1.0, -148, 4, 34, 5, 176, 4, 18, -60, 62, 12]], [1.5, [0, 1.1, -178, 4, -2, 3, 178, 2, 14, -85, 22, 34]]];
@@ -36,6 +38,7 @@ export class Game {
   // 先生が手を出しているか。補助が減るほど、出す場面が少なくなる
   get near() {
     if (this.el === 'bridge') return this.st !== 'done' && this.assistOn;
+    if (this.el === 'kick') return this.st !== 'ready' && this.st !== 'done' && (this.assistOn || this.level === 0);
     const st = this.st; if (st === 'done' || this.fault) return false; if (st === 'catch') return true;
     if (this.level === 0) return this.assistOn || !['up', 'sit'].includes(st) && !(st === 'land' && this.pt > .35);
     return this.assistOn && (this.level === 1 || (this.level === 2 && ['push', 'land', 'flip'].includes(st)));
@@ -67,7 +70,8 @@ export class Game {
     if (this.part?.from === 'support') { this.st = 'wait'; this.q = K.touch.slice(); this.hip = hipFromWrist(this.q, [SPOT, L.wrist + this.gy(SPOT)]); this.flat = 1; this.arrived = true; }
     this.bu = 0; this.bs = 1; this.wait2 = 0;
     if (this.el === 'bridge') { [this.q, this.hip] = arch(0, B); this.flat = 1; }
-    if (this.el === 'round') { this.lx = O.x; [this.q, this.hip] = this.rin(0); }
+    if (this.el === 'kick') { this.lx = W.x; this.bu = 0; [this.q, this.hip] = this.overPose(0); }
+    this.over2 = 0; this.hands = null; if (this.el === 'round') { this.lx = O.x; [this.q, this.hip] = this.rin(0); }
     this.pose();
   }
 
@@ -76,6 +80,8 @@ export class Game {
     if (this.st === 'done') this.reset();
     this.down = true; this.hist = [[this.t, sy]];
     this.f = [x, y];
+    if (this.el === 'kick') { this.pressKick(x, y); return; }
+    if (this.el === 'macaco') { if (this.st === 'ready') this.go('msq'); else if (this.st === 'mair') this.traceStart(x, y); else if (this.st === 'land') this.touchLand(); return; }
     if (this.el === 'bridge') { if (this.st === 'ready') { this.go('lift'); this.traceStart(x, y); } return; }
     if (this.el === 'round' && this.st === 'ready') { const d = Math.abs(x - (O.x + O.gap)); this.p = 0; this.go('rin'); this.judge('one', d <= O.near, 1 + d, 'r_one'); return; }
     if (this.st === 'rin') { this.two(x); return; }
@@ -90,7 +96,8 @@ export class Game {
   move(x, y, sy) {
     if (!this.down) return;
     if (this.lead && this.st === 'flip') this.leadMove(x, y);
-    if (['takeoff', 'air', 'lift'].includes(this.st)) this.trace(x, y);
+    if (['takeoff', 'air', 'lift', 'mair', 'over'].includes(this.st)) this.trace(x, y);
+    if (this.el === 'kick' && ['stand', 'stay'].includes(this.st)) this.keep(x, y);
     if (this.st === 'down') { this.bs = Math.min(this.bs, this.polar(x, y)[0]); if (this.stroke.length < 90) this.stroke.push([x, Math.max(.02, y)]); }
     if (this.st === 'still' && this.pt < B.settle) this.rest0 = [x, y]; // 指が落ち着くまで待つ
     if (this.st === 'still' && Math.hypot(x - this.rest0[0], y - this.rest0[1]) > B.still) { this.judge('still', false, 1.2, 'v_still'); this.lower(x, y); }
@@ -103,6 +110,8 @@ export class Game {
     if (!this.down) return;
     this.down = false;
     if (this.el === 'bridge') { this.letGoBridge(); return; }
+    if (this.el === 'kick') { this.letGoKick(); return; }
+    if (this.el === 'macaco') { if (this.st === 'msq') this.letGoSquat(); return; }
     if (this.st === 'hold') this.letGo();
     else if (this.el === 'layout' || this.el === 'twist') { if (this.st === 'takeoff') this.lead = null; }
     else if (this.st === 'flip' || (this.st === 'takeoff' && this.pressed)) this.openUp();
@@ -117,7 +126,7 @@ export class Game {
       }
     }
   }
-  cancel() { if (['ready', 'hold', 'lift'].includes(this.st)) this.reset(); else this.release(); }
+  cancel() { if (['ready', 'hold', 'lift', 'msq'].includes(this.st)) this.reset(); else this.release(); }
 
   // ---- 判定
   judge(k, ok, dev = 0, tip = null) { if (!(k in this.res)) { this.res[k] = { ok, dev, tip }; this.on('judge', k, ok, this.ei); if (this.part?.k === k) this.auto = true; } }
@@ -158,6 +167,34 @@ export class Game {
     if (h < U.tooEarly) { this.go('up'); return; }
     if (!ok) this.help();
     this.go('takeoff');
+  }
+  // ---- 倒立ブリッジ。床を押さえて倒立し、待ってから、足をゆっくり下ろす
+  overPose(u) { const [q, hip, split] = kickOver(u, this.lx); this.split = split; this.tw = { v: 1, x: this.lx, a: 180 }; return [q, hip]; }
+  pressKick(x, y) {
+    if (this.st === 'ready') { const d = Math.abs(x - W.x) + Math.max(0, y - .45); this.go('kick'); this.judge('plant', d <= W.near, 1 + d, 'v_spot'); return; }
+    if (this.st === 'over') { if (!this.arrived) { this.stroke.length ? this.trace(x, y) : this.traceStart(x, y); this.carry = false; } }
+    else if (this.st === 'stay') this.rest0 = [x, y];
+  }
+  // 指を動かさずに待つ間。動いた時は、合わなかったことにして先へ進む
+  keep(x, y) {
+    if (this.pt < B.settle) { this.rest0 = [x, y]; return; } if (Math.hypot(x - this.rest0[0], y - this.rest0[1]) <= B.still * 1.4) return;
+    if (this.st === 'stand') { this.judge('stand', false, 1.2, 'v_hs'); this.fall(); } else this.judge('stay', false, 1.2, 'v_still');
+  }
+  fall() { this.go('over'); this.overT = 0; this.on('lower'); this.stroke = []; } // 一度指を離し、上の印から、なぞり直す
+  letGoKick() {
+    if (this.st === 'kick' || this.st === 'stand') { this.judge('stand', false, 1.4, 'v_hs'); this.help(); if (this.st === 'stand') this.fall(); }
+    else if (this.st === 'over' && !this.arrived && this.stroke.length) { this.help(); this.carry = true; }
+    else if (this.st === 'stay') this.judge('stay', false, 1.2, 'v_still');
+  }
+  // ---- マカコ。しゃがみ、離して跳び、低くなぞって2つ目の手を着く
+  letGoSquat() {
+    const h = this.pt / this.sp.hold; if (this.pt < CFG.tapIgnore) { this.reset(); return; }
+    const ok = h >= C.squat * .85; this.judge('squat', ok, 1.4, 'o_sit'); this.judge('kick', ok && h <= C.late, 1.3, ok ? 'o_late' : 'o_sit'); if (!ok || h > C.late) this.help(); this.bu = clamp(h / C.squat);
+    this.go('mair'); this.p = 0; this.on('kick');
+  }
+  low() {
+    const r = this.arch, wd = this.lv.wide * .1, off = Math.abs(this.lx - C.two), ok = this.cov >= .55 && r >= C.rMin - wd && r <= C.rMax + wd;
+    this.judge('low', ok, 1.1 + Math.abs(r - 1), 'o_low'); this.judge('two', off <= C.spot, 1 + off, 'a_spot'); if (!ok || off > C.spot) this.help();
   }
   // ---- ロンダート。1、2の順に手を着く
   two(x) {
@@ -229,7 +266,7 @@ export class Game {
   }
 
   polar(x, y) {
-    const G = guideOf(this.skill);
+    const G = guideOf(this.el);
     const u = (x - G.cx) / G.rx, v = Math.max(0, y) / G.ry;
     let a = Math.atan2(v, u) / D; if (v === 0) a = u < 0 ? 180 : 0;
     return [clamp((a - G.start) / (180 - G.start)), Math.hypot(u, v)];
@@ -321,7 +358,7 @@ export class Game {
     this.q = q.map((v, i) => v + this.oq[i]);
     this.hip = [hip[0] + this.oh[0], hip[1] + this.oh[1]];
     if (this.hw && this.st !== 'support' && this.st !== 'rin') this.hw = Math.max(0, this.hw - dt * 9 / sp.slow);
-    const wantFlat = this.el === 'bridge' || this.st === 'support' || this.st === 'wait' || (this.st === 'rin' && this.p > .85) ? 1 : 0;
+    const wantFlat = this.el === 'bridge' || this.st === 'support' || this.st === 'wait' || (this.el === 'kick' && (this.st === 'done' || this.bu > .8)) || (this.st === 'rin' && this.p > .85) ? 1 : 0;
     this.flat += (wantFlat - this.flat) * (1 - Math.exp(-dt * 14));
     this.assist += ((this.near ? 1 : 0) - this.assist) * (1 - Math.exp(-dt * 9));
     this.pose();
@@ -356,6 +393,29 @@ export class Game {
         if (this.pt >= sp.hold * CFG.sitAt) {
           this.judge('swing', true); this.judge('release', false, 2, this.up2 ? 'b_late' : 'a_late'); this.go('sit');
         } break;
+      case 'kick':
+        this.bu = Math.min(1, this.pt / W.enter); this.hw = clamp((this.bu - .5) / .25); if (this.bu > .7 && !this.twIn) { this.twIn = 1; this.on('hands'); }
+        if (this.bu >= 1) { if (!this.down) { this.judge('stand', false, 1.4, 'v_hs'); this.fall(); this.carry = true; } else { this.go('stand'); this.rest0 = this.f.slice(); this.on('up2'); } } break;
+      case 'stand':
+        this.wait2 = clamp(this.pt / W.stand); if (this.pt >= W.stand) { this.judge('stand', true); this.fall(); } break;
+      case 'over': {
+        this.overT += dt; if (!this.stroke.length && !this.carry && this.overT > 4) { this.help(); this.carry = true; }
+        if (this.arrived) this.liftT ??= this.pt; const to = 1 + (this.carry || this.arrived ? 1 : clamp(this.s / .97)); this.bu = Math.min(to, this.bu + dt * (this.carry ? .45 : .85));
+        if (this.bu > 1.985) { this.bu = 2; this.judge('over', this.arrived && this.liftT >= W.overMin && this.cov >= .6, 1.3, this.arrived && this.liftT < W.overMin ? 'v_over' : 's_end'); this.on('feet'); this.go('stay'); this.rest0 = this.f.slice(); if (!this.down) this.judge('stay', false, 1, 'v_still'); }
+        break;
+      }
+      case 'stay':
+        this.wait2 = clamp(this.pt / B.hold); if (this.res.stay || this.pt >= B.hold) { this.judge('stay', true); if (this.pt > .7) this.finish(); } break;
+      case 'msq':
+        this.bu = clamp(this.pt / sp.hold / C.squat); if (this.bu > .9 && !this.twIn) { this.twIn = 1; this.on('hands'); }
+        if (this.pt >= sp.hold * C.sit) { this.judge('squat', true); this.judge('kick', false, 2, 'o_late'); this.go('sit'); } break;
+      case 'mair': {
+        let v = 1 / (C.air * sp.slow); if (this.arrived && this.down) this.lx = clamp(this.f[0], -1.5, -.3); this.p += v * dt;
+        if (this.p > C.wait && !this.res.low) {
+          if (this.arrived) { this.low(); this.on('hands'); } else { this.p = C.wait; this.over2 = (this.over2 || 0) + dt; if (this.over2 > CFG.trace.grace + this.lv.wide * CFG.widen.grace) { this.judge('low', false, 2, 'a_floor'); this.judge('two', false, 1, 'a_floor'); this.help(); this.go('catch'); this.on('catch'); break; } }
+        }
+        if (this.p >= 1) { this.lx = C.foot + CFG.step; this.squat = true; this.feet(true); } break;
+      }
       case 'takeoff':
         if (this.pt >= sp.takeoff && this.up2) {
           const el = this.el, c = com(this.j), T = el === 'tuck' ? U.flight : Y.flight; this.go('flip'); this.on('kick');
@@ -438,6 +498,12 @@ export class Game {
   target() {
     const sp = this.sp, stand = [0, L.ankle];
     if (this.el === 'bridge') { const e = this.arch, d = e < .9 ? clamp((.95 - e) * 1.1, 0, .35) : 0, b = Math.sin(this.t * 1.8) * .006 * (1 - this.bu); const r = arch(clamp(this.bu * (1 - d) + b), B, clamp((e - 1.1) * 40, 0, 12)); return r; }
+    if (this.el === 'kick') { this.hw = this.st === 'ready' ? 0 : this.st === 'kick' ? this.hw : 1; this.hands = [[0, 0, -.19], [0, 0, .19]]; const r = this.overPose(this.bu); if (this.st === 'ready') r[0][6] += Math.sin(this.t * 2); return r; }
+    if (this.el === 'macaco' && ['msq', 'mair'].includes(this.st)) {
+      const w = hands(this.st, this.st === 'msq' ? this.bu : this.p); this.hands = [[PLACE.two[0] - this.lx, 0, PLACE.two[1], w[1]], [PLACE.one[0] - this.lx, 0, PLACE.one[1], w[0]]]; this.hw = 1;
+      if (this.st === 'msq') return squatDown(this.bu); this.oq = this.oq.map(() => 0); this.oh = [0, 0]; const [q, hip, split] = macaco(this.p, this.q0, this.h0); this.split = split; return [q, hip];
+    }
+    if (this.el === 'macaco') { this.hw = 0; if (this.st !== 'done') this.split *= .8; }
     switch (this.st) {
       case 'rin': return this.rin(this.p);
       case 'ready': {
@@ -543,7 +609,7 @@ export class Game {
     const st = this.st === 'done' ? this.lastFall : this.st;
     if (this.st !== 'done') this.lastFall = st;
     const pt = this.st === 'done' ? 9 : this.pt;
-    if (st === 'catch' && this.up2) return this.cradle(pt);
+    if (st === 'catch' && (this.up2 || this.el === 'macaco')) { const r = this.cradle(pt); return this.up2 ? r : [r[0], onFloor(...r)]; }
     if (st === 'up') {
       if (pt < 0.62) {
         const u = pt / 0.62, q = mix(this.q0, K.jump, ease(u * 2.6)); q[7] = u > 0.75 ? lerp(-60, 0, (u - 0.75) * 4) : q[7];

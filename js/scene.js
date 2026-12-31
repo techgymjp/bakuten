@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=8';
-import { CFG } from './config.js?v=8';
-import { com, clamp, lerp } from './body.js?v=8';
-import { guidePoint, SPOT } from './game.js?v=8';
+import { Figure, skinMat } from './figure.js?v=9';
+import { CFG } from './config.js?v=9';
+import { com, clamp, lerp } from './body.js?v=9';
+import { guidePoint, SPOT } from './game.js?v=9';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -183,7 +183,7 @@ export class Stage {
     this.spot = over(add(new T.CircleGeometry(1, 28), flat('#ffd35c', .85), SPOT, .012, 0)); this.spot.rotation.x = -Math.PI / 2; this.spot.scale.set(.2, .34, 1);
     const num = n => canvas(128, 128, g => { g.fillStyle = '#ffd35c'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.fillStyle = '#1c2a3d'; g.font = '900 88px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 69); });
     this.nums = [1, 2].map(n => { const m = flat('#ffffff', 1, true); m.map = num(n); const o = over(add(new T.CircleGeometry(.15, 32), m, CFG.round.x + (n === 1 ? 1 : -1) * CFG.round.gap, .17, .34)); o.renderOrder = 7; o.visible = false; return o; }); // ロンダートの、手を着く順番
-    this.gpL = Object.fromEntries(['layout', 'twist'].map(k => [k, Array.from({ length: 40 }, (_, i) => guidePoint(i / 39, k))]));
+    this.gpL = Object.fromEntries(['layout', 'twist', 'kick', 'macaco'].map(k => [k, Array.from({ length: 40 }, (_, i) => guidePoint(i / 39, k))]));
     // バク宙：頂点の高さの線と、回転の輪
     this.topBar = over(add(new T.PlaneGeometry(1.5, .03), flat('#ffd35c', .75, true), 0, 0, .24)); this.topBar.renderOrder = 4;
     this.ring = new Ribbon(49, flat('#fff6e0', .4, true)); this.zoneArc = new Ribbon(24, flat('#ffd35c', 1, true)); s.add(this.ring.mesh, this.zoneArc.mesh); this.zoneArc.mesh.renderOrder = 6;
@@ -257,7 +257,7 @@ export class Stage {
     if (this.lv !== g.level || this.sk !== g.el) { const link = this.lv === g.level && dox && g.ei; this.setLevel(g); if (!link) ui.snap = true; } this.ghost(ui.ghost);
     const tk = g.up2, sq = g.seq.some(e => e === 'tuck' || e === 'layout' || e === 'twist'); if (this.tall !== sq) { this.tall = sq; this.resize(); ui.snap = true; }
     const j = g.j, st = g.st, moved = ['push', 'land'].includes(st) || (st === 'done' && !g.lastFall);
-    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (st === 'hold' && g.linked) this.wantX = -.3; if (bd) this.wantX = -.55; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
+    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (st === 'hold' && g.linked) this.wantX = -.3; if (bd) this.wantX = -.55; if (g.el === 'kick') this.wantX = ui.title ? -.42 : ['ready', 'kick'].includes(st) ? -.45 : -.95; if (g.el === 'macaco' && st === 'mair') this.wantX = lerp(-.62, -1.1, g.p); if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
     if (g.seq.length > 1) { const hw = Math.max(0, 9 - this.vh * this.w / this.h * .5 * (DIST - WALL) / DIST); this.wantX = clamp(this.wantX, -1 - hw - g.ox, -1 + hw - g.ox); } // 壁の端を見せない
     this.panel = st === 'done' ? clamp(ui.sheet - this.ground + .04, 0, .5) : 0; this.sheet = ui.sheet;
     this.j = j; const lk = ui.look || 'side'; if (lk !== this.look) { this.look = lk; this.shell.visible = lk !== 'side'; ui.snap = true; } this.place(ui.snap, dt);
@@ -272,7 +272,7 @@ export class Stage {
     this.sun.position.set(this.cx + 2.2, 7, 4.2); this.sun.target.position.set(this.cx, 0, -.2);
 
     // 目盛り
-    const showG = !ui.title && !bd && g.el !== 'round' && ['ready', 'hold'].includes(st), fx = x => g.ox + this.cx + (x - this.cx) * (DIST - MAT_Z) / DIST;
+    const showG = !ui.title && !bd && !['round', 'kick', 'macaco'].includes(g.el) && ['ready', 'hold'].includes(st), fx = x => g.ox + this.cx + (x - this.cx) * (DIST - MAT_Z) / DIST;
     for (const m of [this.zone, this.rail, this.heel, this.dot, this.dot2, this.plumb, this.core]) m.visible = showG;
     if (showG) {
       const R = g.win, a = fx(-.06 - R.from), b = fx(-.06 - R.to), lo = fx(-.62), hi = fx(tk ? .26 : .2), x = fx(Math.max(-.62, cg[0])), inz = st === 'hold' && g.inZone();
@@ -292,17 +292,17 @@ export class Stage {
       const [x, y] = at(fl.P); this.needle.position.set(x, y, .34); this.needle.scale.setScalar(g.openNow() ? 1.35 : 1);
     }
     // なぞる道
-    const ln = this.gpL[g.el], rd = g.el === 'round';
+    const ln = this.gpL[g.el], kk = g.el === 'kick', mc = g.el === 'macaco', rd = g.el === 'round';
     this.nums.forEach((o, i) => { o.visible = rd && !ui.title && lk === 'side' && (st === 'ready' || (st === 'rin' && !g.res[i ? 'two' : 'one'])); const next = i ? st === 'rin' && g.p >= CFG.round.two : st === 'ready'; o.material.opacity = next ? 1 : .5; o.scale.setScalar(next && !ui.calm ? 1.12 + .1 * Math.sin(ui.t * 9) : 1); });
-    const tr = ln ? !ui.title && (st === 'takeoff' || (st === 'flip' && !g.res.reach && !g.res.spin)) : !tk && !rd && !ui.title && (bd ? ['ready', 'lift', 'down'].includes(st) && !g.carry : st === 'takeoff' || st === 'air');
-    this.guide.mesh.visible = tr; this.spot.visible = !bd && !ln && tr || (!tk && !bd && !rd && st === 'support'); if (ln) { const l = g.lead; this.guide.mesh.position.set(l && tr ? l.x - ln[0][0] : 0, l && tr ? l.y - ln[0][1] : 0, 0); }
+    const tr = kk ? !ui.title && st === 'over' && !g.arrived : mc ? !ui.title && st === 'mair' && !g.res.low : ln ? !ui.title && (st === 'takeoff' || (st === 'flip' && !g.res.reach && !g.res.spin)) : !tk && !rd && !ui.title && (bd ? ['ready', 'lift', 'down'].includes(st) && !g.carry : st === 'takeoff' || st === 'air');
+    this.guide.mesh.visible = tr; this.spot.visible = !bd && !ln && tr || (!tk && !bd && !rd && st === 'support'); if (kk || mc) { this.spot.visible = !ui.title && lk === 'side' && (kk ? st === 'ready' : st === 'msq' || tr); this.spot.position.y = .014; } else if (ln) { const l = g.lead; this.guide.mesh.position.set(l && tr ? l.x - ln[0][0] : 0, l && tr ? l.y - ln[0][1] : 0, 0); }
     this.start.visible = tr && st !== 'down' && !g.stroke.length; this.run.visible = tr && !g.stroke.length;
     if (tr) { const b = ui.calm ? 1 : 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.el); this.run.position.set(x, y, .3); }
-    this.spot.position.x = st === 'support' ? g.lx : SPOT; if (st === 'wait') this.spot.visible = true;
-    const on = g.stroke.length > 1 && !ui.title && (!ln || st === 'takeoff' || st === 'flip'); this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
+    this.spot.position.x = kk ? CFG.kick.x : mc ? CFG.macaco[st === 'msq' ? 'one' : 'two'] : st === 'support' ? g.lx : SPOT; if (st === 'wait') this.spot.visible = true;
+    const on = g.stroke.length > 1 && !ui.title && (!ln || st === 'takeoff' || st === 'flip' || st === 'over' || st === 'mair'); this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
 
     // ブリッジ：止めている間、指の所の輪が満ちていく
-    if (bd && !ui.title && st === 'still') { const [cx, cy] = g.rest0, n = 49, k = Math.max(1, Math.ceil(g.wait2 * 48)), at = i => { const a = (90 - i * 7.5) * D; return [cx + Math.cos(a) * .17, Math.max(.17, cy) + Math.sin(a) * .17]; }; this.ring.mesh.visible = this.zoneArc.mesh.visible = true; this.ring.set(Array.from({ length: n }, (_, i) => at(i)), .02, .32); this.zoneArc.set(Array.from({ length: 24 }, (_, i) => at(k * i / 23)), .04, .33); }
+    if (!ui.title && ((bd && st === 'still') || (kk && (st === 'stand' || (st === 'stay' && !g.res.stay))))) { const [cx, cy] = g.rest0, n = 49, k = Math.max(1, Math.ceil(g.wait2 * 48)), at = i => { const a = (90 - i * 7.5) * D; return [cx + Math.cos(a) * .17, Math.max(.17, cy) + Math.sin(a) * .17]; }; this.ring.mesh.visible = this.zoneArc.mesh.visible = true; this.ring.set(Array.from({ length: n }, (_, i) => at(i)), .02, .32); this.zoneArc.set(Array.from({ length: 24 }, (_, i) => at(k * i / 23)), .04, .33); }
     this.me.side(j, g); this.coach(g, ui.snap ? 0 : dt);
     // 体の線
     const w = [j.wr, j.el, j.sh, ...j.sp.slice(1, 4).reverse(), j.sp[0], j.kn, j.an], P = [];
@@ -324,7 +324,7 @@ export class Stage {
 
   // 先生。奥に立ち、支えが要る時に手を伸ばす
   coach(g, dt) {
-    const on = g.near, back = g.level === 0, near = g.el === 'bridge' ? g.hip[0] - .12 : clamp(g.hx - .02, -2.5, g.up2 ? -.4 : back ? -.24 : -.7), away = g.level === 3 && !on, want = on ? near : away ? -1.45 : g.st === 'ready' ? -1.25 : clamp(g.hx - .6, -3, -1.15), wz = away ? -1.75 : -.66, wy = away ? -.3 : 0;
+    const on = g.near, back = g.level === 0, near = g.el === 'kick' ? clamp(g.hx - .02, -2.5, .2) : g.el === 'bridge' ? g.hip[0] - .12 : clamp(g.hx - .02, -2.5, g.up2 ? -.4 : back ? -.24 : -.7), away = g.level === 3 && !on, want = on ? near : away ? -1.45 : g.st === 'ready' ? -1.25 : clamp(g.hx - .6, -3, -1.15), wz = away ? -1.75 : -.66, wy = away ? -.3 : 0;
     this.coX = lerp(this.coX, want, 1 - Math.exp(-dt * (g.assistOn ? 9 : 2.5))); { const e = dt === 0 ? 1 : 1 - Math.exp(-dt * (on ? 9 : 2.5)); this.coZ = lerp(this.coZ, wz, e); this.coY = lerp(this.coY, wy, e); } if (dt === 0) this.coX = want;
     const k = g.assist * clamp(1.6 - Math.abs(this.coX - near) / .3); // 遠い時は手を伸ばさない
     const Y0 = this.coY - g.lv.h; this.co.mesh.position.y = Y0; const V = (x, y, z) => new T.Vector3(x, y, z);

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { clamp, lerp, ease } from './body.js?v=8';
+import { clamp, lerp, ease } from './body.js?v=9';
 
 // 人の形。CC0 の人体データ（assets/*.bin）を、横から見た骨組みに合わせて動かす。
 // 首も頭も1枚の皮膚でつながっているので、ずれない。
@@ -8,7 +8,7 @@ const sub = (a, b) => V().subVectors(a, b), mixV = (a, b, t) => V().lerpVectors(
 const xy = (p, z = 0) => V(p[0], p[1], z);
 
 export async function load(name) {
-  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=8`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
+  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=9`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
   const [bin, img] = await Promise.all([get('bin').then(r => r.arrayBuffer()), get('webp').then(r => r.blob()).then(picture)]);
   const hl = new DataView(bin).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, hl))), n = h.n; let o = 4 + hl;
   const take = (A, k) => { const a = new A(bin, o, k); o += a.byteLength; return a; };
@@ -104,7 +104,7 @@ export class Figure {
       } else this.leg(s, xy(j.sp[0], w), xy(j.kn, .1 * e), xy(j.an, .098 * e), fw(sa + 90), pq, fq, tb);
       const s0 = xy(j.sh, .178 * e).addScaledVector(up(T1), lift * .0008 - .012), el = xy(j.el, .2 * e), wr = xy(j.wr, lerp(.178, .135, hug) * e); wr.y -= .006 * g.flat;
       if (g.hw) { // ロンダート：手を、床の1と2の場所に着けたままにする
-        const to = V(g.lx + e * .2, .04, 0); if (inv) to.applyMatrix4(inv); wr.lerp(to, ease(g.hw)); const d = Math.min(.5, s0.distanceTo(wr)), m = mixV(s0, wr, .5), q = Math.sqrt(Math.max(0, .26 ** 2 - (d / 2) ** 2)); m.add(V(0, 0, e * q)); el.lerp(m, ease(g.hw)); }
+        const hp = g.hands?.[(e + 1) / 2] || [e * .2, 0, 0], hk = g.hw * (hp[3] ?? 1), to = V(g.lx + hp[0], .04, hp[2]); if (inv) to.applyMatrix4(inv); wr.lerp(to, ease(hk)); const d = Math.min(.5, s0.distanceTo(wr)), m = mixV(s0, wr, .5), q = Math.sqrt(Math.max(0, .26 ** 2 - (d / 2) ** 2)); m.add(V(0, 0, e * q)); el.lerp(m, ease(hk)); }
       // 肩の半分の向きは、腕を上げた角度の半分。真上まで上げても裏返らない
       const hf = Figure.q(V(Math.cos((T1 + 90 + A / 2) * D), Math.sin((T1 + 90 + A / 2) * D), e * .3), fw(T1 + A / 2));
       const d = fw(ab + 5 * g.flat).negate(), fl = g.flat, palm = V(Math.sin(ab * D) * (1 - fl), -Math.cos(ab * D) * (1 - fl) - fl * .98, 0), side = V(0, 0, -e * (1 - fl) * clamp(1 - A / 90)); // 下ろした腕は手のひらが内側

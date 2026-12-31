@@ -1,7 +1,7 @@
 // お手本の動き、よくある動き、見くらべの再生
-import { CFG } from './config.js?v=8';
-import { solve, clamp } from './body.js?v=8';
-import { Game, guidePoint } from './game.js?v=8';
+import { CFG } from './config.js?v=9';
+import { solve, clamp } from './body.js?v=9';
+import { Game, guidePoint } from './game.js?v=9';
 
 // 人の代わりに操作する。fault を渡すと、よくある動きをわざとする
 export function pilot(g) {
@@ -10,6 +10,12 @@ export function pilot(g) {
     const at = u => guidePoint(clamp(u), 'bridge');
     if (st === 'ready') g.press(...at(0), .5); else if (st === 'lift') g.move(...at(g.pt / 2.2), .5); else if (st === 'down' && g.down) { g.move(...at(1 - g.pt / 2.2), .5); if (g.bs < .02) g.release(); }
     return;
+  }
+  if (g.el === 'kick') {
+    const at = u => guidePoint(clamp(u), 'kick'); if (st === 'ready') g.press(CFG.kick.x, .1, .5); else if (st === 'over') { if (g.down && !g.stroke.length) g.release(); else if (!g.stroke.length) { if (g.pt > .2) g.press(...at(0), .5); } else g.move(...at((g.pt - .2) / 2.4), .5); } return;
+  }
+  if (g.el === 'macaco' && st !== 'land') {
+    const at = u => guidePoint(clamp(u), 'macaco'); if (st === 'ready') g.press(0, 1, .5); else if (st === 'msq') { if (h >= 1) g.release(); } else if (st === 'mair') { if (!g.stroke.length) g.press(...at(0), .5); else if (g.res.low) { if (g.down) g.release(); } else g.move(...at(g.p * 2.6 + .06), .5); } return;
   }
   if (g.el === 'round' && ['ready', 'rin'].includes(st)) {
     const R = CFG.round; if (st === 'ready') g.press(R.x + R.gap, .1, .5); else if (g.p > .3 && g.down && !g.res.two) g.down = false; else if (g.p > .8 && !g.res.two) g.press(R.x - R.gap, .1, .5); return;
@@ -30,7 +36,7 @@ export function pilot(g) {
 }
 function kneeGo(g) { g.down = false; g.judge('swing', false, 1, 'x2'); g.judge('release', false, 2, 'x2'); g.go('takeoff'); }
 
-const KEYS = ['q', 'hip', 'st', 'pt', 't', 'lx', 'qh', 'p', 'sink', 'sinkX', 'assist', 'assistOn', 'flat', 'pressed', 'opened', 'zone', 'lastFall', 'top', 'bu', 'wait2', 'ei', 'ox', 'tw', 'split', 'spread', 'hw', 'spinAt', 'contact', 'res'];
+const KEYS = ['q', 'hip', 'st', 'pt', 't', 'lx', 'qh', 'p', 'sink', 'sinkX', 'assist', 'assistOn', 'flat', 'pressed', 'opened', 'zone', 'lastFall', 'top', 'bu', 'wait2', 'ei', 'ox', 'tw', 'split', 'spread', 'hw', 'spinAt', 'contact', 'res', 'hands', 'rest0', 'arrived', 'liftT'];
 export function snap(g) { const s = {}; for (const k of KEYS) s[k] = g[k]; s.fl = g.fl && { ...g.fl }; s.sk = g.stroke; s.sl = g.stroke.length; s.lead = g.lead && { ...g.lead }; return s; }
 
 // 1回分を、画面に出さずに動かして記録する

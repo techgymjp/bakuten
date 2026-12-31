@@ -1,10 +1,10 @@
-import { CFG, URL_GAME } from './config.js?v=8';
-import { Game } from './game.js?v=8';
-import { load } from './figure.js?v=8';
-import { Stage } from './scene.js?v=8';
-import { pilot, snap, film, Compare } from './replay.js?v=8';
-import { Eyes } from './eyes.js?v=8';
-import * as snd from './sound.js?v=8';
+import { CFG, URL_GAME } from './config.js?v=9';
+import { Game } from './game.js?v=9';
+import { load } from './figure.js?v=9';
+import { Stage } from './scene.js?v=9';
+import { pilot, snap, film, Compare } from './replay.js?v=9';
+import { Eyes } from './eyes.js?v=9';
+import * as snd from './sound.js?v=9';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -31,10 +31,10 @@ const speedName = i => CFG.speeds[i].id === 'real' ? tx.real : CFG.speeds[i].id;
 const ICONS = ['<circle cx="12" cy="9" r="4"/><path d="M12 13v8M5 9a7 7 0 0 1 14 0"/>', '<circle cx="12" cy="17" r="3"/><path d="M12 11V3M8 6.500l4-4 4 4"/>', '<path d="M20 19C20 4 5 2 4 19M1 16l3 3 3-3"/>', '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', '<path d="M12 16V3M6 9l6-6 6 6M4 20h16"/>', '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/>'];
 const ICONS2 = [ICONS[0], ICONS[1], '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '<circle cx="12" cy="12" r="4"/><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4"/>', '<path d="M12 9V3M12 21v-6M9 6l3-3 3 3M9 18l3 3 3-3M4 12h16"/>', ICONS[5]];
 const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>', '<path d="M12 4v15M6 13l6 6 6-6"/>'];
-const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'] };
-const HARD = { round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
+const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
+const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=8`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=9`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -63,7 +63,7 @@ const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('s
 // ---- 遊びの出来事
 const buzz = p => { if (vib && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
 const EV = {
-  state: s => { if (s === 'takeoff' || s === 'up') snd.play('swing', .8); if (s === 'up') setTimeout(() => snd.play('kick', .8), 130); snd.distant(s === 'air' || s === 'flip'); },
+  state: s => { if (s === 'takeoff' || s === 'up') snd.play('swing', .8); if (s === 'up') setTimeout(() => snd.play('kick', .8), 130); snd.distant(s === 'air' || s === 'flip' || s === 'mair'); },
   kick: () => { snd.play('kick', 1, 1, true); buzz(18); },
   hands: () => { snd.play('hands'); buzz(28); },
   push: () => { snd.play('kick', .55, 1.5); buzz(14); },
@@ -97,7 +97,8 @@ function setSpeed(i) { game.speed = pace = i; store.set('speed', i); $('pace').t
 function advance({ n, of }) {
   const k = game.skill, q = LK(k), up = q === 'hard' ? 3 : 1, P = CFG.pass, was = [lvl[q], game.speed]; let msg = '';
   if (n >= of - Math.ceil(of * (1 - P.moves / 6))) {
-    if (was[0] === 3 && was[1] === 3) msg = tx.real1;
+    if (k === 'kick' && was[0] === 3) msg = ''; // 速さのない技
+    else if (was[0] === 3 && was[1] === 3) msg = tx.real1;
     else if (++cnt[k] >= P.times) {
       cnt[k] = 0;
       if (was[0] < 3) { nextUp = () => { lvl[q] += up; store.set('lv.' + q, lvl[q]); $(LV[q]).value = lvl[q]; fresher = tx.letgo; }; msg = tx.next.replace('{x}', tx['l' + (was[0] + 1 + up)]); }
@@ -110,7 +111,7 @@ function advance({ n, of }) {
 }
 const LV = { hand: 'lvHand', tuck: 'lvTuck', hard: 'lvHard' };
 // 今日の1本：日付で決まる技を、補助なし、本当の速さで。1日3回まで
-const DAY = ['hand', 'tuck', 'round', 'rohand', 'layout', 'series', 'twist'], today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const DAY = ['hand', 'tuck', 'round', 'rohand', 'layout', 'series', 'twist', 'macaco'], today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const dayOf = () => { const [d, n, b] = store.get('day', '').split(':'); return d === today() ? { n: +n || 0, b: +b || 0 } : { n: 0, b: 0 }; }, dayLeft = () => CFG.day - dayOf().n;
 const daySkill = () => { const d = new Date(); return DAY[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % DAY.length]; };
 function dayDone(r) { const o = dayOf(), n = o.n + 1; store.set('day', `${today()}:${n}:${Math.max(o.b, r.n)}`); $('prog').textContent = `${tx.d1} ${n}/${CFG.day}`; return n >= CFG.day ? tx.d5 : ''; }
@@ -126,7 +127,7 @@ game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
 pace = game.speed; let doneAt = 0, cueKey = null, stage;
 
 function fresh() {
-  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br || daily ? 3 : lvl[LK(game.skill)]; game.speed = daily ? 3 : pace; body.classList.toggle('daily', daily); body.classList.toggle('bridge', br || game.skill === 'kick'); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
   $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
   game.reset(); dots(0); $('result').hidden = true; ui.snap = true; snd.distant(false); }
 function toTitle() { game.part = null; daily = false; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
@@ -167,6 +168,8 @@ function cue() {
   if (g.auto) k = '';
   else if (st === 'ready' && fresher) { if (cueKey !== fresher) { cueKey = fresher; $('cue').textContent = fresher; $('cue').className = 'now'; } return; }
   else if (st === 'wait') k = 'p4';
+  else if (g.el === 'kick') { k = { ready: 'ca', kick: 'p4', stand: 'p4', over: g.carry ? '' : 'cb', stay: 'e2' }[st] || ''; now = ['stand', 'stay'].includes(st); }
+  else if (g.el === 'macaco' && st !== 'land') { k = { ready: 'p1', msq: 'p1', mair: g.res.low ? '' : 'p3' }[st] || ''; if (st === 'msq' && easy && g.pt / g.sp.hold >= CFG.macaco.squat * .95) { k = 'p2'; now = true; } }
   else if (g.el === 'round' && (st === 'ready' || st === 'rin')) { k = st === 'ready' ? 'c6' : g.res.two ? 'p4' : 'c7'; now = st === 'rin' && easy && !g.res.two && g.p >= CFG.round.two; }
   else if (g.more && ((easy && st === 'push' && g.pt > CFG.push * g.sp.slow - g.sp.landBefore * .8) || st === 'land')) { k = 'c0'; now = true; }
   else if (HARD[g.el] && g.up2 && (st === 'takeoff' || st === 'flip')) {
