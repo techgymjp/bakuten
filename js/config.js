@@ -1,0 +1,31 @@
+// 調整する値は、すべてここにまとめる。
+// 「本当の秒」は本当の速さでの秒数、「手の秒」は遊ぶ人の手元の秒数。
+export const URL_GAME = 'https://techgymjp.github.io/bakuten/';
+
+export const CFG = {
+  // 時間の遅さ。slow=6 は 6分の1 の速さ。cue=true の間は「離す」などの合図を出す
+  speeds: [
+    { id: '1/6', slow: 6, hold: 1.7, takeoff: 0.42, cue: true, landBefore: 0.4, landAfter: 0.35 },
+    { id: '1/3', slow: 3, hold: 1.3, takeoff: 0.32, cue: true, landBefore: 0.28, landAfter: 0.26 },
+    { id: '1/2', slow: 2, hold: 1.05, takeoff: 0.26, cue: false, landBefore: 0.22, landAfter: 0.22 },
+    { id: 'real', slow: 1, hold: 0.8, takeoff: 0.2, cue: false, landBefore: 0.17, landAfter: 0.18 },
+  ],
+  // 本当の秒（目安。1人の動画から測られた値で、誰でもこの秒数という意味ではない）
+  air: 0.2, support: 0.45, push: 0.15,
+
+  // 離す時：重心がかかとから何m後ろにあれば合うか
+  release: { from: -0.015, to: 0.27, early: 0.015 }, // early: これより手前だと真上に跳ぶ
+  sitAt: 1.5,        // hold の何倍で尻もちになるか
+  swingMin: 0.38,    // 振り込みと認める長押しの割合
+  tapIgnore: 0.14,   // これより短い長押しは、触れただけとみなす（手の秒）
+
+  // なぞる線：楕円の道。r は道からの広がりの比（1 が手本）
+  guide: { cx: -0.8, rx: 0.6, ry: 1.42, start: 48 },
+  trace: { rMin: 0.8, rMax: 1.24, cover: 0.6, spot: 0.2, grace: 0.3 }, // grace は手の秒
+  hand: { min: -1.72, max: -1.05 }, // 手が着ける範囲
+
+  // 支えとはじき：0 が着手、0.5 が倒立、1 が手が離れるころ
+  holdMin: 0.58,
+  flick: { from: 0.64, to: 1.1, pad: 0.04, limit: 1.32, dist: 0.035, within: 0.11 }, // dist は画面の高さとの比
+  step: 0.7,         // 手から足が着く所までの距離（m）
+};

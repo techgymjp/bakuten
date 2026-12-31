@@ -1,0 +1,72 @@
+// 横から見た体の骨組み。角度は度、反時計回り（後ろ回り）が正。
+// pose = [骨盤の回転, 背中の反り, 股関節の曲げ, 膝の曲げ, 腕の上げ, 肘の曲げ, 首の反り, 足先の向き(絶対)]
+export const L = { shin: 0.42, thigh: 0.42, spine: 0.125, uarm: 0.27, farm: 0.25, toe: 0.17, ankle: 0.08, wrist: 0.045 };
+const D = Math.PI / 180;
+const add = (p, a, l) => [p[0] + Math.cos(a * D) * l, p[1] + Math.sin(a * D) * l];
+
+export function solve(q, hip) {
+  const [P, S, H, K, A, E, N, FD] = q;
+  const sp = [hip];
+  for (let i = 0; i < 4; i++) sp.push(add(sp[i], P + 90 + (S * i) / 3, L.spine));
+  const T = P + S;
+  const sh = add(sp[4], T - 90, 0.03);
+  const el = add(sh, T - 90 + A, L.uarm);
+  const wr = add(el, T - 90 + A + E, L.farm);
+  const neck = add(sp[4], T + 90 + N * 0.4, 0.07);
+  const head = add(neck, T + 90 + N, 0.12);
+  const kn = add(hip, P - 90 + H, L.thigh);
+  const an = add(kn, P - 90 + H - K, L.shin);
+  return { sp, sh, el, wr, neck, head, kn, an, T, headA: T + N, fd: FD, arm: T - 90 + A + E };
+}
+
+// 重心（体の各部分の重さの目安から求める）
+export function com(j) {
+  const w = [[j.head, .08], [j.sp[2], .48], [j.el, .1], [j.kn, .22], [j.an, .12]];
+  let x = 0, y = 0;
+  for (const [p, m] of w) { x += p[0] * m; y += p[1] * m; }
+  return [x, y];
+}
+
+export const hipFromAnkle = (q, a) => { const j = solve(q, [0, 0]); return [a[0] - j.an[0], a[1] - j.an[1]]; };
+export const hipFromWrist = (q, w) => { const j = solve(q, [0, 0]); return [w[0] - j.wr[0], w[1] - j.wr[1]]; };
+export const ankleAt = (toeX, fd) => [toeX - L.toe * Math.cos(fd * D), L.ankle * Math.abs(Math.cos(fd * D)) + L.toe * Math.max(0, -Math.sin(fd * D))];
+
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+
+// keys: [[t, pose], ...] を、速さが途切れないようにつなぐ
+export function track(keys, t) {
+  const n = keys.length;
+  if (t <= keys[0][0]) return keys[0][1].slice();
+  if (t >= keys[n - 1][0]) return keys[n - 1][1].slice();
+  let i = 0; while (t > keys[i + 1][0]) i++;
+  const [t0, a] = keys[i], [t1, b] = keys[i + 1], h = t1 - t0, u = (t - t0) / h;
+  const tan = (k, c) => {
+    const p = keys[Math.max(0, k - 1)], r = keys[Math.min(n - 1, k + 1)];
+    return (r[1][c] - p[1][c]) / (r[0] - p[0]);
+  };
+  const u2 = u * u, u3 = u2 * u;
+  return a.map((v, c) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * tan(i, c) + (3 * u2 - 2 * u3) * b[c] + (u3 - u2) * h * tan(i + 1, c));
+}
+
+export const POSE = {
+  ready: [0, 0, 0, 4, 92, 10, 0, 0],
+  sit: [3, -6, 64, 52, -34, 6, 0, 0],
+  over: [10, -12, 92, 52, 20, 12, 0, 0],
+  bum: [14, -14, 114, 78, 48, 20, 0, 5],
+  takeoff: [38, 14, -6, 4, 172, 4, 10, -48],
+  flight: [84, 40, -20, 26, 178, 0, 20, -14],
+  touch: [125, 45, -22, 32, 180, 0, 22, 0],
+  hand: [182, 10, -12, 10, 170, 0, 14, 84],
+  pike: [206, -8, 38, 7, 171, 0, 6, 163],
+  press: [222, -20, 62, 6, 170, 0, 0, 214],
+  hang: [238, -30, 82, 22, 164, 6, 0, 240],
+  fly: [275, -24, 74, 16, 160, 6, 0, 290],
+  land: [322, -14, 52, 32, 150, 8, 0, 346],
+  absorb: [338, -8, 72, 82, 118, 14, 0, 360],
+  squat: [326, -24, 112, 122, 84, 18, 0, 360],
+  finish: [360, 3, 0, 3, 168, 3, 4, 360],
+  jump: [0, 4, -2, 2, 176, 2, 6, -60],
+};

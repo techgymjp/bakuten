@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>バク転 | Back Handspring</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="押して、離して、なぞって、はじく。指1本で、本物のバク転の順番をたどるゲーム。Hold, release, trace the arch, push off.">
+<meta name="theme-color" content="#6b3f3a">
+<link rel="canonical" href="https://techgymjp.github.io/bakuten/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="バク転 | Back Handspring">
+<meta property="og:title" content="バク転 | Back Handspring">
+<meta property="og:description" content="押して、離して、なぞって、はじく。指1本で、本物のバク転の順番をたどるゲーム。">
+<meta property="og:url" content="https://techgymjp.github.io/bakuten/">
+<meta property="og:image" content="https://techgymjp.github.io/bakuten/img/ogp.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="夕方の体育館で、後ろへ反って跳ぶ人">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="バク転 | Back Handspring">
+<meta name="twitter:description" content="押して、離して、なぞって、はじく。指1本で、本物のバク転の順番をたどるゲーム。">
+<meta name="twitter:image" content="https://techgymjp.github.io/bakuten/img/ogp.jpg">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="title">
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <button id="home" class="round" data-a="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10"/></svg></button>
+  <ol id="dots"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+  <button id="pace" class="chip"></button>
+</div>
+<p id="cue" aria-live="polite"></p>
+
+<main id="titleScreen">
+  <h1 id="name">バク転</h1>
+  <div class="menu">
+    <div id="load"><i></i></div>
+    <button id="start" class="big" disabled></button>
+    <div class="row"><button id="howBtn" class="sub" data-t="how"></button><button id="setBtn" class="sub" data-t="set"></button></div>
+  </div>
+</main>
+
+<section id="result" hidden>
+  <p id="score"></p>
+  <ol id="moves"></ol>
+  <p id="tip"></p>
+  <div class="row"><button id="again" class="big" data-t="again"></button><button id="share" class="sub" data-t="share"></button></div>
+</section>
+
+<dialog id="notice"><p data-t="notice"></p><button id="ok" class="big" data-t="ok"></button></dialog>
+
+<dialog id="how">
+  <h2 data-t="how"></h2>
+  <ol id="steps"></ol>
+  <p data-t="h7"></p><p id="pc" data-t="pc" hidden></p>
+  <p class="care" data-t="notice"></p><p data-t="teach"></p>
+  <button class="big" data-a="close" data-t="close"></button>
+</dialog>
+
+<dialog id="settings">
+  <h2 data-t="set"></h2>
+  <fieldset><legend data-t="speed"></legend><div id="speeds"></div></fieldset>
+  <label class="line"><span data-t="sound"></span><input type="checkbox" id="sound"></label>
+  <label class="line" id="vibLine"><span data-t="vib"></span><input type="checkbox" id="vib"></label>
+  <label class="line"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span data-t="lang"></span></span><select id="lang"></select></label>
+  <button class="big" data-a="close" data-t="close"></button>
+</dialog>
+
+<dialog id="sharing">
+  <h2 data-t="share"></h2>
+  <p id="stext"></p>
+  <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button></div>
+  <button class="big" data-a="close" data-t="close"></button>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
