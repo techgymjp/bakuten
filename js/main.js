@@ -1,13 +1,15 @@
-import { CFG, URL_GAME } from './config.js?v=5';
-import { Game } from './game.js?v=5';
-import { Stage } from './scene.js?v=5';
-import { pilot, snap, film, Compare } from './replay.js?v=5';
-import * as snd from './sound.js?v=5';
+import { CFG, URL_GAME } from './config.js?v=6';
+import { Game } from './game.js?v=6';
+import { load } from './figure.js?v=6';
+import { Stage } from './scene.js?v=6';
+import { pilot, snap, film, Compare } from './replay.js?v=6';
+import * as snd from './sound.js?v=6';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
 const store = { get: (k, d) => { try { return localStorage.getItem('bakuten.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('bakuten.' + k, v); } catch { } } };
 const light = matchMedia('(pointer:coarse)').matches, pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
+const figs = Promise.all([load('me'), load('coach')]); figs.catch(() => { });
 const debug = location.hash === '#debug';
 
 let tx = {}, lang = 'ja', last = { n: 0 }, vib = store.get('vib', '1') === '1', ready = false;
@@ -24,15 +26,16 @@ function guess() {
 const speedName = i => CFG.speeds[i].id === 'real' ? tx.real : CFG.speeds[i].id;
 const ICONS = ['<circle cx="12" cy="9" r="4"/><path d="M12 13v8M5 9a7 7 0 0 1 14 0"/>', '<circle cx="12" cy="17" r="3"/><path d="M12 11V3M8 6.500l4-4 4 4"/>', '<path d="M20 19C20 4 5 2 4 19M1 16l3 3 3-3"/>', '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', '<path d="M12 16V3M6 9l6-6 6 6M4 20h16"/>', '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/>'];
 const ICONS2 = [ICONS[0], ICONS[1], '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', '<circle cx="12" cy="12" r="4"/><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4"/>', '<path d="M12 9V3M12 21v-6M9 6l3-3 3 3M9 18l3 3 3-3M4 12h16"/>', ICONS[5]];
-const NAMES = { hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'] };
+const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>', '<path d="M12 4v15M6 13l6 6 6-6"/>'];
+const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'] };
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=5`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=6`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
   if (l === 'ja') for (const w of [tx.k1, tx.k2]) { const d = document.createElement('div'); [...w].forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; s.style.transform = ['rotate(9deg) translateY(.07em)', 'translateY(-.05em)', 'rotate(-13deg) translateY(.07em)'][i]; d.append(s); }); h.append(d); }
   else h.textContent = tx.title;
-  for (const [id, ic, mv, tl] of [['steps', ICONS, NAMES.hand, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']], ['steps2', ICONS2, NAMES.tuck, ['h1', 'g2', 'g3', 'g4', 'g5', 'h6']]]) {
+  for (const [id, ic, mv, tl] of [['steps0', ICONS0, NAMES.bridge, ['u1', 'u2', 'u3', 'u4']], ['steps', ICONS, NAMES.hand, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']], ['steps2', ICONS2, NAMES.tuck, ['h1', 'g2', 'g3', 'g4', 'g5', 'h6']]]) {
     $(id).innerHTML = ic.map(p => `<li><svg viewBox="0 0 24 24">${p}</svg><b></b><span></span></li>`).join('');
     [...$(id).children].forEach((e, i) => { e.children[1].textContent = tx[mv[i]]; e.children[2].textContent = tx[tl[i]]; });
   }
@@ -46,7 +49,7 @@ async function setLang(l) {
   cueKey = null;
 }
 
-const labels = () => { $('start').textContent = ready ? tx.k1 : tx.loading; $('start2').textContent = tx.k2; $('start2').hidden = !ready; $('revBtn').disabled = !ready; };
+const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
 
 // ---- 遊びの出来事
 const buzz = p => { if (vib && navigator.vibrate) try { navigator.vibrate(p); } catch { } };
@@ -58,16 +61,19 @@ const EV = {
   tuck: () => { snd.play('swing', .7, 1.4, true); buzz(12); },
   open: () => { snd.play('swing', .6, 1.1, true); },
   feet: () => { snd.play('feet'); buzz(24); },
+  up2: () => { snd.play('ok', .6, 1.3, true); buzz(14); },
+  lower: () => { snd.play('swing', .4, .8, true); buzz(14); },
+  soft2: () => { snd.play('soft', .5); buzz(16); },
   soft: () => { snd.play('soft', 1.1); buzz(40); },
   judge: (k, ok) => {
     marks[k] = rec.length; if (game.part) { if (k === game.part.k) { if (ok) snd.play('ok', .6, 1.2, true); $('dots').children[streak].className = ok ? 'y' : 'n'; } return; }
     const e = $('dots').children[game.moves.indexOf(k)]; e.className = ok ? 'y' : 'n'; if (ok) snd.play('ok', .6, 1 + Object.keys(game.res).length * .09, true); },
   done: r => {
     if (game.part) { partDone(); return; }
-    last = r; const up = advance(r.n), all = r.n === 6; if (all) snd.play('all');
-    $('score').textContent = all ? tx.a_all : tx.res.replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); $('tip').hidden = !up && all; $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = false;
+    last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : advance(r.n); if (all) snd.play('all');
+    $('score').textContent = all ? tx.a_all : tx.res.replace('6', r.of).replace('৬', '৪').replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); $('tip').hidden = !up && all; $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br;
     $('moves').textContent = ''; r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.skill][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
-    $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; doneAt = performance.now();
+    body.classList.add('over'); $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; doneAt = performance.now();
   },
 };
 const lvl = { hand: +store.get('lv.hand', '0') & 3, tuck: +store.get('lv.tuck', '0') & 3 }, cnt = { hand: +store.get('n.hand', '0') || 0, tuck: +store.get('n.tuck', '0') || 0 };
@@ -100,15 +106,15 @@ game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
 let doneAt = 0, cueKey = null, stage;
 
 function fresh() {
-  if (nextUp) { nextUp(); nextUp = null; } game.level = game.part ? 0 : lvl[game.skill]; cmp = null; ui.ghost = null; ui.sheet = 0; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch'); rec = []; marks = {};
-  $('lvl').textContent = game.part ? tx.only : tx['l' + (game.level + 1)];
-  game.reset(); [...$('dots').children].forEach((e, i) => { e.className = game.part && i < streak ? 'y' : ''; e.hidden = !!game.part && i >= CFG.streak; }); $('result').hidden = true; ui.snap = true; snd.distant(false); }
-function toTitle() { game.part = null; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.level = 3; ui.title = true; body.classList.add('title'); }
+  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br ? 3 : lvl[game.skill]; body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
+  game.reset(); [...$('dots').children].forEach((e, i) => { e.className = game.part && i < streak ? 'y' : ''; e.hidden = i >= (game.part ? CFG.streak : game.moves.length); }); $('result').hidden = true; ui.snap = true; snd.distant(false); }
+function toTitle() { game.part = null; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
 
 // ---- 見くらべ
 function lab(text, over) { $('labText').textContent = text; $('lab').hidden = false; $('only').hidden = !!over; ui.sheet = stage.w / stage.h < .8 ? ($('lab').offsetHeight + 12) / stage.h : 0; }
 function watch(mine, model, stop, tip, names, kind) {
-  cmp = new Compare(mine, model, stop); cmp.tip = tip; cmp.kind = kind; cmp.wait = 0; body.classList.add('watch'); $('result').hidden = true; $('legend').hidden = false;
+  cmp = new Compare(mine, model, stop); cmp.tip = tip; cmp.kind = kind; cmp.wait = 0; body.classList.add('watch'); body.classList.remove('over'); $('result').hidden = true; $('legend').hidden = false;
   $('legend').children[0].textContent = names[0]; $('legend').children[1].textContent = names[1]; cueKey = '!'; $('cue').textContent = ''; ui.snap = true; ui.sheet = 0;
 }
 function compare() {
@@ -120,7 +126,7 @@ function showFault() {
   const f = film('hand', 0, 3, FAULT[fault - 1]), end = k => f.A.reduce((m, s, i) => s.st === k ? i : m, 0), sup = f.A.findIndex(s => s.st === 'support' && s.qh >= .3);
   watch(f, film('hand', 0, 3), [end('up') - 45, end('hold'), sup, end('support')][fault - 1], tx['x' + fault], [tx.bad, tx.good], 'fault'); lab(tx['f' + fault]);
 }
-function endWatch() { cmp = null; ui.ghost = null; $('legend').hidden = true; body.classList.remove('watch'); cueKey = '!'; $('cue').textContent = ''; $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; ui.snap = true; doneAt = performance.now(); }
+function endWatch() { cmp = null; ui.ghost = null; $('legend').hidden = true; body.classList.remove('watch'); body.classList.add('over'); cueKey = '!'; $('cue').textContent = ''; $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; ui.snap = true; doneAt = performance.now(); }
 function stepWatch(dt) {
   const c = cmp, mine = c.kind === 'mine';
   if (c.step(dt, mine ? Math.max(.3, game.sp.slow / 5) : 1)) { $('cue').textContent = c.tip; $('cue').className = 'now'; $('lvl').textContent = mine ? tx.go : ''; c.wait = 2.2; }
@@ -137,6 +143,7 @@ function cue() {
   if (g.auto) k = '';
   else if (st === 'ready' && fresher) { if (cueKey !== fresher) { cueKey = fresher; $('cue').textContent = fresher; $('cue').className = 'now'; } return; }
   else if (st === 'wait') k = 'p4';
+  else if (g.skill === 'bridge') { k = { ready: 'e1', lift: 'e1', still: 'e2', down: g.carry ? '' : 'e3' }[st] || ''; now = st === 'still'; }
   else if (g.skill === 'tuck') {
     if (st === 'ready' || st === 'hold') { k = 'p1'; if (st === 'hold' && easy && g.inZone()) { k = 'p2'; now = true; } }
     else if (st === 'takeoff') k = 'c3';
@@ -173,13 +180,14 @@ for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n,
 const open = d => { if (!ui.title && !cmp && game.st !== 'done') fresh(); $(d).showModal(); $(d).scrollTop = 0; };
 for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => { snd.unlock(); snd.play('tap', .7, 1, true); });
 for (const b of document.querySelectorAll('[data-a=close]')) b.onclick = () => b.closest('dialog').close();
-const pick = s => { game.skill = s; pend = null; $('notice').showModal(); };
-$('start').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
-$('ok').onclick = () => { $('notice').close(); ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
+const care = () => { const first = store.get('safe', '') !== '1'; $('safe').hidden = !first; $('notice').showModal(); $('notice').scrollTop = 0; }; // 最初の1回だけ、くわしい注意も見せる
+const pick = s => { chosen = s; pend = null; care(); }; let chosen = 'hand';
+$('start').onclick = () => pick('bridge'); $('start1').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
+$('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
 $('home').onclick = toTitle; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => open('settings');
 $('again').onclick = fresh; $('cmp').onclick = compare;
 $('revBtn').onclick = () => open('rev');
-[...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; $('notice').showModal(); }); });
+[...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; care(); }); });
 $('only').onclick = () => { game.part = PART[fault - 1]; streak = 0; fresh(); };
 $('full').onclick = () => { game.part = null; streak = 0; fresh(); };
 for (const [id, k] of [['lvHand', 'hand'], ['lvTuck', 'tuck']]) $(id).onchange = e => { lvl[k] = +e.target.value; cnt[k] = 0; nextUp = null; store.set('lv.' + k, lvl[k]); store.set('n.' + k, 0); if (!ui.title && !cmp) fresh(); };
@@ -189,7 +197,7 @@ $('bgm').onchange = e => { snd.setMusic(e.target.checked); store.set('bgm', e.ta
 $('vib').onchange = e => { vib = e.target.checked; store.set('vib', vib ? 1 : 0); buzz(20); };
 $('lang').onchange = e => { store.set('lang', e.target.value); setLang(e.target.value); };
 $('share').onclick = async () => {
-  const text = `${(game.skill === 'tuck' ? tx.stext2 : tx.stext).replace('{n}', last.n)} #techgym`;
+  const text = `${({ bridge: tx.stext3, tuck: tx.stext2 }[game.skill] || tx.stext).replace('{n}', last.n)} #techgym`;
   if (light && navigator.share) { try { await navigator.share({ text, url: URL_GAME }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const t = encodeURIComponent(text), u = encodeURIComponent(URL_GAME);
   $('stext').textContent = `${text} ${URL_GAME}`; $('copy').textContent = tx.copy;
@@ -224,7 +232,7 @@ addEventListener('resize', () => { if (stage) { stage.resize(); ui.snap = true; 
   $('bgm').checked = store.get('bgm', '1') === '1'; snd.setSound($('sound').checked); snd.setMusic($('bgm').checked);
   const bar = v => { $('load').firstElementChild.style.transform = `scaleX(${v})`; };
   const L = setLang(guess()); bar(.15);
-  await new Promise(r => setTimeout(r)); stage = new Stage(view, light); frame(0); bar(.4);
+  await new Promise(r => setTimeout(r)); stage = new Stage(view, light, await figs); frame(0); bar(.4);
   await Promise.all([L, snd.loadSound(v => bar(.4 + .6 * v))]);
   ready = true; $('start').disabled = false; labels(); $('load').style.visibility = 'hidden';
   if (debug) window.bk = { get cmp() { return cmp; }, lvl, game, stage, ui, frame, fresh, setLang, stop: v => { busy = v; } };

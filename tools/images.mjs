@@ -19,6 +19,6 @@ await p.evaluate(async () => {
   d.innerHTML = `<div style="font-size:150px;line-height:1.1;letter-spacing:-.02em">${word('バク転')}${word('バク宙')}</div><div style="font-size:40px;margin-top:16px">Back Handspring &amp; Backflip</div>`;
   document.body.append(d);
 });
-await p.screenshot({ path: 'img/ogp3.jpg', type: 'jpeg', quality: 86 });
+await p.screenshot({ path: 'img/ogp4.jpg', type: 'jpeg', quality: 86 });
 await p.setViewportSize({ width: 180, height: 180 }); await p.goto('http://localhost:8123/img/icon.svg'); await p.screenshot({ path: 'img/icon-180.png' });
 await b.close();

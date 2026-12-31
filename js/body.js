@@ -19,6 +19,18 @@ export function solve(q, hip) {
   return { sp, sh, el, wr, neck, head, kn, an, T, headA: T + N, fd: FD, arm: T - 90 + A + E };
 }
 
+// 2本の骨を曲げて、p から t に届かせる。戻り値は [1本目の向き, 曲げ]
+export function reach(p, t, a, b, s) {
+  const x = t[0] - p[0], y = t[1] - p[1], d = Math.min(Math.hypot(x, y), a + b - .002), k = Math.acos((a * a + d * d - b * b) / (2 * a * d));
+  return [(Math.atan2(y, x) + s * k) / D, 180 - Math.acos((a * a + b * b - d * d) / (2 * a * b)) / D];
+}
+// ブリッジの形。u=0 が仰向け、1 が上がりきった形。手と足は床に着いたまま
+export function arch(u, B, deep = 0) {
+  const [x, y, P, S0] = track(B.keys, u), S = S0 + deep * u, hip = [x, y], [h, K] = reach(hip, B.ankle, L.thigh, L.shin, 1), H = h - P + 90;
+  const j = solve([P, S, H, K, 180, 0, 0, 0], hip), [a, E] = reach(j.sh, B.wrist, L.uarm, L.farm, -1), T = P + S;
+  return [[P, S, H, K, ((a - T + 90) % 360 + 360) % 360, E, lerp(2, 26, u), 0], hip];
+}
+
 // 重心（体の各部分の重さの目安から求める）
 export function com(j) {
   const w = [[j.head, .08], [j.sp[2], .48], [j.el, .1], [j.kn, .22], [j.an, .12]];

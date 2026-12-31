@@ -1,11 +1,16 @@
 // お手本の動き、よくある動き、見くらべの再生
-import { CFG } from './config.js?v=5';
-import { solve } from './body.js?v=5';
-import { Game, guidePoint } from './game.js?v=5';
+import { CFG } from './config.js?v=6';
+import { solve, clamp } from './body.js?v=6';
+import { Game, guidePoint } from './game.js?v=6';
 
 // 人の代わりに操作する。fault を渡すと、よくある動きをわざとする
 export function pilot(g) {
   const st = g.st, h = g.pt / g.sp.hold, tuck = g.skill === 'tuck', F = g.fault;
+  if (g.skill === 'bridge') {
+    const at = u => guidePoint(clamp(u), 'bridge');
+    if (st === 'ready') g.press(...at(0), .5); else if (st === 'lift') g.move(...at(g.pt / 2.2), .5); else if (st === 'down' && g.down) { g.move(...at(1 - g.pt / 2.2), .5); if (g.bs < .02) g.release(); }
+    return;
+  }
   if (st === 'ready') g.press(0, 1, .5);
   else if (st === 'hold') { if (F === 'up' ? h >= .4 : F === 'knee' ? h >= .95 : tuck ? h >= .6 : g.behind() >= .12) { F === 'knee' ? kneeGo(g) : g.release(); if (F === 'up') g.go('up'); } }
   else if ((st === 'takeoff' || st === 'air') && !tuck) {
@@ -18,7 +23,7 @@ export function pilot(g) {
 }
 function kneeGo(g) { g.down = false; g.judge('swing', false, 1, 'x2'); g.judge('release', false, 2, 'x2'); g.go('takeoff'); }
 
-const KEYS = ['q', 'hip', 'st', 'pt', 't', 'lx', 'qh', 'p', 'sink', 'sinkX', 'assist', 'assistOn', 'flat', 'pressed', 'opened', 'zone', 'lastFall', 'top'];
+const KEYS = ['q', 'hip', 'st', 'pt', 't', 'lx', 'qh', 'p', 'sink', 'sinkX', 'assist', 'assistOn', 'flat', 'pressed', 'opened', 'zone', 'lastFall', 'top', 'bu', 'wait2'];
 export function snap(g) { const s = {}; for (const k of KEYS) s[k] = g[k]; s.fl = g.fl && { ...g.fl }; s.sl = g.stroke.length; return s; }
 
 // 1回分を、画面に出さずに動かして記録する
