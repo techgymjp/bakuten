@@ -81,3 +81,4 @@ select{min-height:44px;font-size:16px;font-weight:700;border-radius:10px;border:
 @media(max-height:520px){#titleScreen{padding-block:14px}:lang(ja) h1{font-size:19vh}h1{font-size:9vh}.menu{gap:10px}#result{max-height:88vh;left:auto;right:12px;transform:none;width:min(48%,420px)}#cue{font-size:26px}}
 :lang(ko){word-break:keep-all}
 @media(min-aspect-ratio:4/5) and (min-height:521px){#result{left:auto;right:5vw;transform:none;bottom:7vh;width:min(42vw,430px)}}
+:lang(ja) .chip{white-space:nowrap;padding:0 10px;font-size:14px}

@@ -2,15 +2,17 @@ import { BufferGeometry, BufferAttribute, DynamicDrawUsage } from '../vendor/thr
 
 // 丸い筒をつないで体を作る。1人分が1回の描画で済むので、スマホでも軽い。
 export class Mesher {
-  constructor(seg, max = 5000) {
-    this.k = seg; this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
+  constructor(seg, max = 9000) {
+    this.k = seg; this.small = 5; this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
     this.geo = new BufferGeometry(); this.idx = []; this.built = false; this.n = 0;
-    this.cs = Array.from({ length: seg }, (_, i) => [Math.cos(i / seg * 2 * Math.PI), Math.sin(i / seg * 2 * Math.PI)]);
+    this.cs = {};
+    for (const k of [seg, this.small, 7]) this.cs[k] = Array.from({ length: k }, (_, i) => [Math.cos(i / k * 2 * Math.PI), Math.sin(i / k * 2 * Math.PI)]);
   }
   begin() { this.n = 0; }
   // pts: [x,y,z][]、ra: 前後の太さ、rb: 左右の太さ、cols: 輪ごとの色
-  tube(pts, ra, rb, cols) {
-    const m = pts.length, k = this.k, base = this.n;
+  // k: 輪の角の数。指など小さい所は減らす
+  tube(pts, ra, rb, cols, k = this.k) {
+    const m = pts.length, cs = this.cs[k], base = this.n;
     const a = pts[0], z = pts[m - 1], dx = z[0] - a[0], dy = z[1] - a[1], dz = z[2] - a[2];
     const useX = Math.abs(dz) > 0.85 * Math.hypot(dx, dy, dz);
     for (let i = 0; i < m; i++) {
@@ -22,7 +24,7 @@ export class Mesher {
       const slope = (ra[Math.min(m - 1, i + 1)] - ra[Math.max(0, i - 1)]) / tl, c = cols[i];
       const A = ra[i], B = rb[i], ia = 1 / Math.max(A, .004), ib = 1 / Math.max(B, .004);
       for (let j = 0; j < k; j++) {
-        const [co, si] = this.cs[j], o = this.n++ * 3, ca = co * A, sb = si * B;
+        const [co, si] = cs[j], o = this.n++ * 3, ca = co * A, sb = si * B;
         this.pos[o] = p[0] + nx * ca + bx * sb; this.pos[o + 1] = p[1] + ny * ca + by * sb; this.pos[o + 2] = p[2] + nz * ca + bz * sb;
         let na = co * ia, nb = si * ib; const q = Math.hypot(na, nb); na /= q; nb /= q;
         const X = nx * na + bx * nb - tx * slope, Y = ny * na + by * nb - ty * slope, Z = nz * na + bz * nb - tz * slope, l = Math.hypot(X, Y, Z) || 1;
@@ -35,10 +37,10 @@ export class Mesher {
       this.idx.push(A, B, C, B, D, C);
     }
   }
-  ball(c, up, ra, rb, h, col, n = 7) {
+  ball(c, up, ra, rb, h, col, n = 7, k = this.k) {
     const P = [], A = [], B = [], C = [];
     for (let i = 0; i <= n; i++) { const a = Math.PI * i / n, y = -Math.cos(a) * h, r = Math.sin(a); P.push([c[0] + up[0] * y, c[1] + up[1] * y, c[2] + (up[2] || 0) * y]); A.push(ra * r); B.push(rb * r); C.push(col); }
-    this.tube(P, A, B, C);
+    this.tube(P, A, B, C, k);
   }
   end() {
     if (!this.built) {
@@ -58,7 +60,7 @@ export function limb(js, rs, cut = .3) {
   for (let i = 1; i < js.length - 1; i++) {
     const a = mixp(js[i], js[i - 1], cut), b = mixp(js[i], js[i + 1], cut), ra = rs[i] + (rs[i - 1] - rs[i]) * cut, rb = rs[i] + (rs[i + 1] - rs[i]) * cut;
     push(mixp(js[i - 1], js[i], .4), rs[i - 1] + (rs[i] - rs[i - 1]) * .3);
-    for (let t = 0; t <= 1; t += .25) push(mixp(mixp(a, js[i], t), mixp(js[i], b, t), t), t < .5 ? ra + (rs[i] - ra) * t * 2 : rs[i] + (rb - rs[i]) * (t * 2 - 1));
+    for (let t = 0; t <= 1; t += .5) push(mixp(mixp(a, js[i], t), mixp(js[i], b, t), t), t < .5 ? ra + (rs[i] - ra) * t * 2 : rs[i] + (rb - rs[i]) * (t * 2 - 1));
   }
   const n = js.length - 1;
   push(mixp(js[n - 1], js[n], .6), rs[n] + (rs[n - 1] - rs[n]) * .45); push(js[n], rs[n]); push(js[n], 0);

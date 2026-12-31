@@ -1,7 +1,7 @@
-import { CFG, URL_GAME } from './config.js';
-import { Game } from './game.js';
-import { Stage } from './scene.js';
-import * as snd from './sound.js';
+import { CFG, URL_GAME } from './config.js?v=3';
+import { Game } from './game.js?v=3';
+import { Stage } from './scene.js?v=3';
+import * as snd from './sound.js?v=3';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -23,7 +23,7 @@ function guess() {
 const speedName = i => CFG.speeds[i].id === 'real' ? tx.real : CFG.speeds[i].id;
 const ICONS = ['<circle cx="12" cy="9" r="4"/><path d="M12 13v8M5 9a7 7 0 0 1 14 0"/>', '<circle cx="12" cy="17" r="3"/><path d="M12 11V3M8 6.500l4-4 4 4"/>', '<path d="M20 19C20 4 5 2 4 19M1 16l3 3 3-3"/>', '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', '<path d="M12 16V3M6 9l6-6 6 6M4 20h16"/>', '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/>'];
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=3`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -97,6 +97,7 @@ $('home').onclick = toTitle; $('howBtn').onclick = () => open('how'); $('setBtn'
 $('again').onclick = fresh;
 $('speeds').onchange = e => { game.speed = +e.target.value; store.set('speed', game.speed); $('pace').textContent = speedName(game.speed); if (!ui.title) fresh(); };
 $('sound').onchange = e => { snd.setSound(e.target.checked); store.set('sound', e.target.checked ? 1 : 0); };
+$('bgm').onchange = e => { snd.setMusic(e.target.checked); store.set('bgm', e.target.checked ? 1 : 0); };
 $('vib').onchange = e => { vib = e.target.checked; store.set('vib', vib ? 1 : 0); buzz(20); };
 $('lang').onchange = e => { store.set('lang', e.target.value); setLang(e.target.value); };
 $('share').onclick = async () => {
@@ -132,7 +133,7 @@ addEventListener('resize', () => { if (stage) { stage.resize(); ui.snap = true; 
 (async () => {
   for (const [k, v] of Object.entries(LANGS)) $('lang').add(new Option(v, k));
   $('sound').checked = store.get('sound', '1') === '1'; $('vib').checked = vib; $('vibLine').hidden = !navigator.vibrate || !light; $('pc').hidden = !pc;
-  snd.setSound($('sound').checked);
+  $('bgm').checked = store.get('bgm', '1') === '1'; snd.setSound($('sound').checked); snd.setMusic($('bgm').checked);
   const bar = v => { $('load').firstElementChild.style.transform = `scaleX(${v})`; };
   const L = setLang(guess()); bar(.15);
   await new Promise(r => setTimeout(r)); stage = new Stage(view, light); frame(0); bar(.4);

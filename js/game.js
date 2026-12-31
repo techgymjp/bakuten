@@ -1,5 +1,5 @@
-import { CFG } from './config.js';
-import { POSE as K, solve, com, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, L } from './body.js';
+import { CFG } from './config.js?v=3';
+import { POSE as K, solve, com, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, L } from './body.js?v=3';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
 const G = CFG.guide;
@@ -233,8 +233,9 @@ export class Game {
         return [q, hipFromAnkle(q, stand)];
       }
       case 'takeoff': {
-        const u = clamp(this.pt / sp.takeoff), q = mix(this.q0, K.takeoff, ease(u) * 0.4 + u * u * 0.6);
-        q[4] = lerp(this.q0[4], K.takeoff[4], ease(u * 1.15));
+        const u = clamp(this.pt / sp.takeoff), w = u ** 1.35;
+        const q = track([[0, this.q0], [0.5, K.drive], [1, K.takeoff]], w); // 先に倒れ、最後に膝と足首が伸びる
+        q[4] = lerp(this.q0[4], K.takeoff[4], ease(w * 1.05));
         this.oq = this.oq.map(() => 0); this.oh = [0, 0];
         return [q, hipFromAnkle(q, ankleAt(TOE, q[7]))];
       }
@@ -242,25 +243,25 @@ export class Game {
         const p = clamp(this.p), end = this.shape(K.touch.slice(), 1);
         const q = this.shape(track([[0, K.takeoff], [0.5, K.flight], [1, K.touch]], p), ease(p * 1.6));
         const h0 = hipFromAnkle(K.takeoff, ankleAt(TOE, K.takeoff[7])), h1 = hipFromWrist(end, [this.lx, L.wrist]);
-        const hip = [lerp(h0[0], h1[0], p), lerp(h0[1], h1[1], p) + 0.14 * 4 * p * (1 - p)];
+        const hip = this.fly(q, com(solve(K.takeoff, h0)), com(solve(end, h1)), p, CFG.air);
         if (this.down && this.s > 0.3) { // 腕が指先を追う
           const j = solve(q, hip); let a = Math.atan2(this.f[1] - j.sh[1], this.f[0] - j.sh[0]) / D; if (a < 0) a += 360;
-          const w = ease((this.s - 0.3) / 0.25) * (1 - p ** 4);
+          const w = 0.6 * ease((this.s - 0.3) / 0.25) * (1 - p ** 3);
           q[4] = lerp(q[4], clamp(clamp(a, 105, 268) - j.T + 90, 80, 205), w);
         }
         return [q, hip];
       }
       case 'support': {
         const s = this.qh, t = this.shape(K.touch.slice(), 1);
-        const q = track([[0, t], [0.5, K.hand], [0.82, K.pike], [1, K.press], [1.35, K.hang]], s);
-        q[5] += 26 * Math.sin(Math.PI * clamp(s / 0.4)) * (this.carry ? 1.3 : 1);
+        const q = track([[0, t], [0.26, this.shape(K.rise.slice(), 0.5)], [0.52, K.hand], [0.77, K.pike], [1, K.press], [1.35, K.hang]], s);
+        q[5] += 22 * Math.sin(Math.PI * clamp(s / 0.45)) ** 2 * (this.carry ? 1.3 : 1); // 肘と肩で受ける
         return [q, hipFromWrist(q, [this.lx, L.wrist])];
       }
       case 'push': {
         const u = clamp(this.pt / (CFG.push * sp.slow)), end = mix(K.land, K.squat, this.squat ? 0.55 : 0);
-        const q = track([[0, this.q0], [0.5, mix(K.fly, end, this.squat ? 0.25 : 0)], [1, end]], u);
+        const q = track([[0, this.q0], [0.5, mix(mix(this.q0, end, 0.5), K.fly, 0.4)], [1, end]], u);
         const h1 = hipFromAnkle(end, ankleAt(this.lx - CFG.step + TOE, end[7]));
-        return [q, [lerp(this.h0[0], h1[0], u), lerp(this.h0[1], h1[1], u) + (this.squat ? 0 : 0.1) * 4 * u * (1 - u)]];
+        return [q, this.fly(q, com(solve(this.q0, this.h0)), com(solve(end, h1)), u, CFG.push)];
       }
       case 'land': case 'done': {
         if (this.lastFall) return this.rest();
@@ -275,6 +276,11 @@ export class Game {
       }
       default: return this.rest();
     }
+  }
+  // 床を離れている間、重心は本当の重力の放物線を通る。体はその重心のまわりで回る
+  fly(q, a, b, u, sec) {
+    const c = com(solve(q, [0, 0]));
+    return [lerp(a[0], b[0], u) - c[0], lerp(a[1], b[1], u) + 9.8 * sec * sec / 2 * u * (1 - u) - c[1]];
   }
   // 途中で止まった時の形
   rest() {

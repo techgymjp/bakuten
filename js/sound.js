@@ -1,7 +1,10 @@
+import { compose } from './music.js?v=3';
+
 // 音はすべて、このファイルの計算で作る（録音や配布素材は使っていない）。
 // 遊び始める前に全部作り終えるので、途中で読み込みは起きない。
 const R = 22050;
-let ctx, buf = {}, out, far, air, on = true;
+let ctx, buf = {}, out, far, air, on = true, mus, song, musOn = true;
+const MUS = 1.1;
 
 function make(sec, fn) {
   const b = ctx.createBuffer(1, Math.ceil(sec * R), R), d = b.getChannelData(0);
@@ -35,12 +38,15 @@ export async function loadSound(step) {
     ctx = new AC({ latencyHint: 'interactive' });
     out = ctx.createGain(); out.gain.value = on ? 1 : 0; out.connect(ctx.destination);
     far = ctx.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 18000; far.connect(out);
+    mus = ctx.createGain(); mus.gain.value = musOn ? MUS : 0; mus.connect(far);
   } catch { ctx = null; }
   for (let i = 0; i < names.length; i++) {
     if (ctx) buf[names[i]] = RECIPES[names[i]]();
-    step((i + 1) / names.length);
+    step((i + 1) / names.length * .4);
     await new Promise(r => setTimeout(r));
   }
+  if (ctx) song = await compose(ctx, v => step(.4 + .6 * v));
+  step(1);
 }
 // 最初に触れた時に、音を出せる状態にする
 export function unlock() {
@@ -49,6 +55,7 @@ export function unlock() {
   if (!air) {
     air = ctx.createBufferSource(); air.buffer = buf.room; air.loop = true; air.loopEnd = 2.5;
     const g = ctx.createGain(); g.gain.value = .12; air.connect(g); g.connect(far); air.start();
+    const m = ctx.createBufferSource(); m.buffer = song; m.loop = true; m.connect(mus); m.start();
   }
 }
 export function play(name, vol = 1, rate = 1, direct = false) {
@@ -59,4 +66,5 @@ export function play(name, vol = 1, rate = 1, direct = false) {
 // 飛んでいる間だけ、音を遠くする
 export function distant(v) { if (ctx) far.frequency.setTargetAtTime(v ? 420 : 18000, ctx.currentTime, v ? .05 : .02); }
 export function setSound(v) { on = v; if (ctx) out.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .02); }
+export function setMusic(v) { musOn = v; if (ctx) mus.gain.setTargetAtTime(v ? MUS : 0, ctx.currentTime, .15); }
 export function sleep(v) { if (ctx && air) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); }

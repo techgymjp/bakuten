@@ -25,7 +25,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="modulepreload" href="vendor/three.min.js">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="title">
 <canvas id="view"></canvas>
@@ -67,6 +67,7 @@
   <h2 data-t="set"></h2>
   <fieldset><legend data-t="speed"></legend><div id="speeds"></div></fieldset>
   <label class="line"><span data-t="sound"></span><input type="checkbox" id="sound"></label>
+  <label class="line"><span data-t="bgm"></span><input type="checkbox" id="bgm"></label>
   <label class="line" id="vibLine"><span data-t="vib"></span><input type="checkbox" id="vib"></label>
   <label class="line"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span data-t="lang"></span></span><select id="lang"></select></label>
   <button class="big" data-a="close" data-t="close"></button>
@@ -78,6 +79,6 @@
   <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
