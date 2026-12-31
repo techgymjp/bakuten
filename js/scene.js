@@ -81,10 +81,10 @@ export class Stage {
     add(new T.PlaneGeometry(18, 9), new T.MeshBasicMaterial({ map: canvas(tex, tex / 2, wall) }), -1, 4.2, -3.5);
     const fl = add(new T.PlaneGeometry(18, 9), new T.MeshBasicMaterial({ map: canvas(512, 256, floor) }), -1, -.3, 1); fl.rotation.x = -Math.PI / 2;
     // マット。上の面は、沈む時だけ形を変える
-    this.matG = new T.PlaneGeometry(9, MAT_Z * 2, 60, 8); this.matG.rotateX(-Math.PI / 2);
+    this.matG = new T.PlaneGeometry(14, MAT_Z * 2, 92, 8); this.matG.rotateX(-Math.PI / 2);
     add(this.matG, new T.MeshLambertMaterial({ map: canvas(1024, 192, mat), color: '#dfe6ee' }), -1.6, 0, 0);
     this.matY = this.matG.attributes.position; this.sunk = 0;
-    add(new T.PlaneGeometry(9, .3), new T.MeshBasicMaterial({ color: '#17456f' }), -1.6, -.15, MAT_Z);
+    add(new T.PlaneGeometry(14, .3), new T.MeshBasicMaterial({ color: '#17456f' }), -1.6, -.15, MAT_Z);
     const flat = (color, opacity = 1, over = false) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: !over, depthWrite: false, side: T.DoubleSide });
     this.sh = add(new T.CircleGeometry(1, 20), flat('#0c2440', .34), 0, .006, 0); this.sh.rotation.x = -Math.PI / 2;
     this.sh2 = add(new T.CircleGeometry(1, 20), flat('#0c2440', .24), 0, .005, -.62); this.sh2.rotation.x = -Math.PI / 2;
