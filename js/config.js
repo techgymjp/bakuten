@@ -29,6 +29,18 @@ export const CFG = {
   flick: { from: 0.64, to: 1.1, pad: 0.04, limit: 1.32, dist: 0.035, within: 0.11 }, // dist は画面の高さとの比
   step: 0.9,         // 手から足が着く所までの距離（m）
 
+  // 補助の4段階。wide は幅の広げ方（1 がいちばん広い、0 が本当の幅）、h は台の高さ(m)、slope は坂の傾き
+  levels: [
+    { wide: 1, h: 0, slope: 0 },       // 先生の手が背中に
+    { wide: 0.6, h: 0.27, slope: 0.1 }, // 坂のマット
+    { wide: 0.3, h: 0.28, slope: 0 },  // 厚いマット、先生は横に
+    { wide: 0, h: 0, slope: 0 },       // 補助なし
+  ],
+  // wide=1 の時に、それぞれの幅をどれだけ広げるか
+  widen: { from: 0.03, to: 0.07, r: 0.1, spot: 0.1, cover: 0.15, grace: 0.3, hold: 0.06, flick: 0.06, tuckTo: 0.04, wait: 0.05, turn: 12 },
+  pass: { moves: 5, times: 2 },        // この数以上合う回が times 回たまると、補助がひとつ減る
+  partHold: 0.72, streak: 3,           // 「ここだけ練習」：支えたと認める所、つづけて合わせる回数
+
   // バク宙（秒は本当の秒。目安で、実測ではない）
   tuck: {
     from: -0.2, to: 0.004,            // 離す時の重心。かかとより前（まっすぐ）が正しい

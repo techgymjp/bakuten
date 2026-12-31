@@ -1,4 +1,4 @@
-import { compose } from './music.js?v=4';
+import { compose } from './music.js?v=5';
 
 // 音はすべて、このファイルの計算で作る（録音や配布素材は使っていない）。
 // 遊び始める前に全部作り終えるので、途中で読み込みは起きない。

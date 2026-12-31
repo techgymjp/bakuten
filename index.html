@@ -12,7 +12,7 @@
 <meta property="og:title" content="バク転・バク宙 | Back Handspring &amp; Backflip">
 <meta property="og:description" content="反るバク転と、丸まるバク宙。指1本で、本物の動きの順番をたどるゲーム。">
 <meta property="og:url" content="https://techgymjp.github.io/bakuten/">
-<meta property="og:image" content="https://techgymjp.github.io/bakuten/img/ogp2.jpg">
+<meta property="og:image" content="https://techgymjp.github.io/bakuten/img/ogp3.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,11 +21,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="バク転・バク宙 | Back Handspring &amp; Backflip">
 <meta name="twitter:description" content="反るバク転と、丸まるバク宙。指1本で、本物の動きの順番をたどるゲーム。">
-<meta name="twitter:image" content="https://techgymjp.github.io/bakuten/img/ogp2.jpg">
+<meta name="twitter:image" content="https://techgymjp.github.io/bakuten/img/ogp3.jpg">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="modulepreload" href="vendor/three.min.js">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="title">
 <canvas id="view"></canvas>
@@ -35,7 +35,7 @@
   <ol id="dots"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
   <button id="pace" class="chip"></button>
 </div>
-<p id="cue" aria-live="polite"></p>
+<div id="say"><p id="legend" hidden><b></b><b></b></p><p id="cue" aria-live="polite"></p><p id="lvl"></p></div>
 
 <main id="titleScreen">
   <h1 id="name">バク転・バク宙</h1>
@@ -43,15 +43,30 @@
     <div id="load"><i></i></div>
     <div class="row two"><button id="start" class="big" disabled></button><button id="start2" class="big" hidden></button></div>
     <div class="row"><button id="howBtn" class="sub" data-t="how"></button><button id="setBtn" class="sub" data-t="set"></button></div>
+    <button id="revBtn" class="sub" data-t="rev" disabled></button>
   </div>
 </main>
 
 <section id="result" hidden>
   <p id="score"></p>
+  <p id="prog"></p>
   <ol id="moves"></ol>
   <p id="tip"></p>
+  <button id="cmp" class="link" data-t="cmp" hidden></button>
   <div class="row"><button id="again" class="big" data-t="again"></button><button id="share" class="sub" data-t="share"></button></div>
 </section>
+
+<section id="lab" hidden>
+  <p id="labText"></p>
+  <div class="row"><button id="only" class="big" data-t="only"></button><button id="full" class="sub" data-t="full"></button></div>
+</section>
+
+<dialog id="rev">
+  <h2 data-t="rev"></h2><p data-t="revq"></p>
+  <div id="faults"><button></button><button></button><button></button><button></button></div>
+  <p data-t="teach"></p>
+  <button class="big" data-a="close" data-t="close"></button>
+</dialog>
 
 <dialog id="notice"><p data-t="notice"></p><button id="ok" class="big" data-t="ok"></button></dialog>
 
@@ -59,7 +74,7 @@
   <h2 data-t="how"></h2>
   <h3 data-t="k1"></h3><ol id="steps"></ol>
   <h3 data-t="k2"></h3><ol id="steps2"></ol>
-  <p data-t="h7"></p><p id="pc" data-t="pc" hidden></p>
+  <p data-t="h8"></p><p data-t="h7"></p><p id="pc" data-t="pc" hidden></p>
   <p class="care" data-t="notice"></p><p data-t="teach"></p>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
@@ -67,6 +82,8 @@
 <dialog id="settings">
   <h2 data-t="set"></h2>
   <fieldset><legend data-t="speed"></legend><div id="speeds"></div></fieldset>
+  <label class="line"><span id="lvHandT"></span><select id="lvHand"></select></label>
+  <label class="line"><span id="lvTuckT"></span><select id="lvTuck"></select></label>
   <label class="line"><span data-t="sound"></span><input type="checkbox" id="sound"></label>
   <label class="line"><span data-t="bgm"></span><input type="checkbox" id="bgm"></label>
   <label class="line" id="vibLine"><span data-t="vib"></span><input type="checkbox" id="vib"></label>
@@ -80,6 +97,6 @@
   <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
-<script type="module" src="js/main.js?v=4"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

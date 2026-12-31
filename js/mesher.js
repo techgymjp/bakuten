@@ -4,7 +4,7 @@ import { BufferGeometry, BufferAttribute, DynamicDrawUsage } from '../vendor/thr
 export class Mesher {
   constructor(seg, max = 9000) {
     this.k = seg; this.small = 5; this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
-    this.geo = new BufferGeometry(); this.idx = []; this.built = false; this.n = 0;
+    this.aux = new Float32Array(max * 4); this.geo = new BufferGeometry(); this.idx = []; this.built = false; this.n = 0;
     this.cs = {};
     for (const k of [seg, this.small, 7]) this.cs[k] = Array.from({ length: k }, (_, i) => [Math.cos(i / k * 2 * Math.PI), Math.sin(i / k * 2 * Math.PI)]);
   }
@@ -15,7 +15,9 @@ export class Mesher {
     const m = pts.length, cs = this.cs[k], base = this.n;
     const a = pts[0], z = pts[m - 1], dx = z[0] - a[0], dy = z[1] - a[1], dz = z[2] - a[2];
     const useX = Math.abs(dz) > 0.85 * Math.hypot(dx, dy, dz);
+    let run = base * .37 % 5;
     for (let i = 0; i < m; i++) {
+      if (i && !this.built) run += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
       const p = pts[i], u = pts[Math.max(0, i - 1)], v = pts[Math.min(m - 1, i + 1)];
       let tx = v[0] - u[0], ty = v[1] - u[1], tz = v[2] - u[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
       let bx = useX ? 1 : 0, by = 0, bz = useX ? 0 : 1; const d = bx * tx + bz * tz; bx -= d * tx; by -= d * ty; bz -= d * tz;
@@ -29,6 +31,7 @@ export class Mesher {
         let na = co * ia, nb = si * ib; const q = Math.hypot(na, nb); na /= q; nb /= q;
         const X = nx * na + bx * nb - tx * slope, Y = ny * na + by * nb - ty * slope, Z = nz * na + bz * nb - tz * slope, l = Math.hypot(X, Y, Z) || 1;
         this.nor[o] = X / l; this.nor[o + 1] = Y / l; this.nor[o + 2] = Z / l;
+        if (this.built) continue; const x = o / 3 * 4; this.aux[x] = run; this.aux[x + 1] = co; this.aux[x + 2] = si; this.aux[x + 3] = c.kind ?? 3;
         this.col[o] = c.r; this.col[o + 1] = c.g; this.col[o + 2] = c.b;
       }
     }
@@ -47,7 +50,7 @@ export class Mesher {
       const cut = a => a.slice(0, this.n * 3);
       this.pos = cut(this.pos); this.nor = cut(this.nor); this.col = cut(this.col);
       for (const [n, a] of [['position', this.pos], ['normal', this.nor], ['color', this.col]]) { const b = new BufferAttribute(a, 3); b.setUsage(DynamicDrawUsage); this.geo.setAttribute(n, b); }
-      this.geo.setIndex(this.idx); this.built = true;
+      this.geo.setAttribute('aux', new BufferAttribute(this.aux.slice(0, this.n * 4), 4)); this.geo.setIndex(this.idx); this.built = true;
     } else for (const n of ['position', 'normal']) this.geo.attributes[n].needsUpdate = true;
   }
 }
