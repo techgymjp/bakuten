@@ -1,0 +1,16 @@
+{
+ "name": "バク転・バク宙 | Back Handspring & Backflip",
+ "short_name": "バク転・バク宙",
+ "id": "/bakuten/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#dfeaee",
+ "theme_color": "#dfeaee",
+ "categories": ["games", "sports"],
+ "icons": [
+  { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "img/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

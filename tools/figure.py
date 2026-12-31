@@ -1,4 +1,4 @@
-# 人の形（assets/me.bin, coach.bin と、それぞれの .webp）を作る道具。遊ぶ時には使わない。
+# 人の形（assets/me.bin, kid.bin, old.bin, coach.bin と、それぞれの .webp）を作る道具。遊ぶ時には使わない。
 # 使い方: python3 -I tools/figure.py <makehuman の data フォルダ> <targets.npz> <CC0 素材集を開いたフォルダ> <出力先>
 # 使う素材は、MakeHuman の CC0 のデータだけ（CREDITS.md を参照）。
 import sys, json, struct
@@ -197,12 +197,20 @@ def person(skin, eye, brow, hairn, hc, suit, cf, shoes=None):
 M = 'macrodetails/'
 FACE = [(f'expression/units/asian/{a}', k) for a, k in (('eye-left-opened-up', .35), ('eye-right-opened-up', .35), ('mouth-corner-puller', .3), ('eyebrows-left-inner-up', .3), ('eyebrows-right-inner-up', .3))]
 which = sys.argv[5] if len(sys.argv) > 5 else ''
-if which != 'coach':
+if which in ('', 'me'):
     s = 'male_casualsuit06'
     build('me', [(M + 'asian-male-young', 1), (M + 'universal-male-young-averagemuscle-averageweight', .8), (M + 'universal-male-young-averagemuscle-minweight', .2), (M + 'proportions/male-young-averagemuscle-averageweight-idealproportions', .5), *FACE],
       person(('skins/young_asian_male/young_lightskinned_male_diffuse3.png', (1.02, .98, .95)), (1.25, 1.22, 1.2), 'eyebrow001', 'short02', rgb('2a201c'), s, cloth(f'clothes/{s}/{s}_ao.png', f'clothes/{s}/{s}_normal.png', rgb('2b57a6'), rgb('d23a28'), [], .8)), None, None, 1)
-if which != 'me':
+if which in ('', 'coach'):
     s = 'male_casualsuit06'
     build('coach', [(M + 'asian-male-young', .6), (M + 'asian-male-old', .15), (M + 'caucasian-male-young', .25), (M + 'universal-male-young-averagemuscle-averageweight', .4), (M + 'universal-male-young-maxmuscle-averageweight', .5), (M + 'proportions/male-young-averagemuscle-averageweight-idealproportions', .4), *FACE],
       person(('skins/middleage_asian_male/middleage_lightskinned_male_diffuse2.png', (.93, .87, .82)), (1.25, 1.22, 1.2), 'eyebrow001', 'short01', rgb('3a3431'), s, cloth(f'clothes/{s}/{s}_ao.png', f'clothes/{s}/{s}_normal.png', rgb('f1f2ef'), rgb('38465f'), [], .8),
         {'clo': 'clothes/shoes05/shoes05', 'tex': 'clothes/shoes05/shoes05_diffuse.png', 'img': plain((1.25, 1.25, 1.25)), 'rects': [(FULL, (808, 470, 1018, 680))]}), None, None, 2)
+if which in ('', 'kid'):
+    s = 'male_casualsuit06'
+    build('kid', [(M + 'asian-male-young', .15), (M + 'asian-male-child', .85), (M + 'universal-male-young-averagemuscle-averageweight', .15), (M + 'universal-male-child-averagemuscle-averageweight', .85), *FACE],
+      person(('skins/young_asian_male/young_lightskinned_male_diffuse3.png', (1.04, 1.0, .97)), (1.25, 1.22, 1.2), 'eyebrow001', 'short02', rgb('2e231d'), s, cloth(f'clothes/{s}/{s}_ao.png', f'clothes/{s}/{s}_normal.png', rgb('f0a92e'), rgb('2f4a8a'), [], .8)), None, None, 1)
+if which in ('', 'old'):
+    s = 'male_casualsuit06'
+    build('old', [(M + 'asian-male-old', .85), (M + 'asian-male-young', .15), (M + 'universal-male-old-averagemuscle-averageweight', .85), (M + 'universal-male-young-averagemuscle-averageweight', .15), *FACE],
+      person(('skins/middleage_asian_male/middleage_lightskinned_male_diffuse2.png', (1.0, .94, .89)), (1.25, 1.22, 1.2), 'eyebrow001', 'short01', rgb('a9a7a2'), s, cloth(f'clothes/{s}/{s}_ao.png', f'clothes/{s}/{s}_normal.png', rgb('2b8a7c'), rgb('4a505c'), [], .8)), None, None, 1)

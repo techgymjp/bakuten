@@ -24,8 +24,11 @@
 <meta name="twitter:image" content="https://techgymjp.github.io/bakuten/img/ogp4.jpg">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="vendor/three.min.js">
-<link rel="stylesheet" href="style.css?v=6">
+<meta name="apple-mobile-web-app-title" content="バク転・バク宙">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"バク転・バク宙","alternateName":"Back Handspring & Backflip","url":"https://techgymjp.github.io/bakuten/","image":"https://techgymjp.github.io/bakuten/img/ogp4.jpg","description":"指1本で、バク転とバク宙の動きの順番をたどるゲーム。Trace the real order of a back handspring and a backflip with one finger.","genre":"Sports","gamePlatform":["Web browser","Android"],"applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"inLanguage":["ja","en","es","pt","de","fr","it","ko","zh-TW","id","ru","vi","tr","th","ar","hi","bn","ur","sw","ta"],"publisher":{"@type":"Organization","name":"TechGYM"}}</script>
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="title">
 <canvas id="view"></canvas>
@@ -33,7 +36,7 @@
 <div id="hud">
   <button id="home" class="round" data-a="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10"/></svg></button>
   <ol id="dots"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-  <button id="pace" class="chip"></button>
+  <button id="pace" class="chip"></button><button id="viewBtn" class="chip"></button>
 </div>
 <div id="say"><p id="legend" hidden><b></b><b></b></p><p id="cue" aria-live="polite"></p><p id="lvl"></p></div>
 
@@ -53,7 +56,7 @@
   <ol id="moves"></ol>
   <p id="tip"></p>
   <button id="cmp" class="link" data-t="cmp" hidden></button>
-  <div class="row"><button id="again" class="big" data-t="again"></button><button id="share" class="sub" data-t="share"></button></div>
+  <div class="row"><button id="again" class="big"></button><button id="same" class="sub" data-t="again" hidden></button><button id="share" class="sub" data-t="share"></button></div>
 </section>
 
 <section id="lab" hidden>
@@ -61,10 +64,14 @@
   <div class="row"><button id="only" class="big" data-t="only"></button><button id="full" class="sub" data-t="full"></button></div>
 </section>
 
+<section id="eyes" hidden><p id="eyesWord" aria-live="off"></p><p id="eyesNum"></p><p id="eyesHelp" data-t="z1"></p><button id="eyesEnd" class="sub" data-t="z9"></button></section>
+
 <dialog id="rev">
   <h2 data-t="rev"></h2><p data-t="revq"></p>
   <div id="faults"><button></button><button></button><button></button><button></button></div>
   <p data-t="teach"></p>
+  <h3 data-t="z0"></h3><p data-t="z1"></p><div class="pair" id="eyesOf"><button data-k="hand" data-t="k1"></button><button data-k="tuck" data-t="k2"></button></div>
+  <h3 data-t="y0"></h3><div class="pair" id="modelOf"><button data-k="bridge" data-t="k0"></button><button data-k="hand" data-t="k1"></button><button data-k="tuck" data-t="k2"></button></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
 
@@ -84,21 +91,25 @@
 <dialog id="settings">
   <h2 data-t="set"></h2>
   <fieldset><legend data-t="speed"></legend><div id="speeds"></div></fieldset>
+  <label class="line"><span data-t="y5"></span><select id="who"></select></label>
   <label class="line"><span id="lvHandT"></span><select id="lvHand"></select></label>
   <label class="line"><span id="lvTuckT"></span><select id="lvTuck"></select></label>
   <label class="line"><span data-t="sound"></span><input type="checkbox" id="sound"></label>
   <label class="line"><span data-t="bgm"></span><input type="checkbox" id="bgm"></label>
   <label class="line" id="vibLine"><span data-t="vib"></span><input type="checkbox" id="vib"></label>
+  <label class="line"><span data-t="y9"></span><input type="checkbox" id="blink"></label>
+  <label class="line"><span data-t="y4"></span><input type="checkbox" id="mirror"></label>
   <label class="line"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span data-t="lang"></span></span><select id="lang"></select></label>
+  <a class="priv" id="priv" href="privacy.html" target="_blank" rel="noopener" data-t="xp"></a>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
 
 <dialog id="sharing">
   <h2 data-t="share"></h2>
-  <p id="stext"></p>
-  <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button></div>
+  <img id="simg" alt=""><p id="stext"></p>
+  <div class="links"><a id="sx" target="_blank" rel="noopener">X</a><a id="sl" target="_blank" rel="noopener">LINE</a><a id="sf" target="_blank" rel="noopener">Facebook</a><button id="copy" data-t="copy"></button><a id="ssave" download="bakuten.jpg" data-t="xs"></a></div>
   <button class="big" data-a="close" data-t="close"></button>
 </dialog>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+
+// ゲームの中身は、リポジトリの直下にあるウェブ版をそのまま入れる
+def web = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'style.css', 'js/**', 'lang/**', 'assets/**', 'vendor/**', 'img/icon.svg' }
+    into layout.buildDirectory.dir('web')
+}
+
+android {
+    namespace 'jp.techgym.bakuten'
+    compileSdk 36
+    defaultConfig { applicationId 'jp.techgym.bakuten'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('web').get().asFile]
+    androidResources { ignoreAssetsPattern '!.svn:!.git:!.DS_Store' }
+    // 署名の鍵は、リポジトリに置かず環境変数で渡す
+    if (System.getenv('BAKUTEN_KEYSTORE')) {
+        signingConfigs { upload { storeFile file(System.getenv('BAKUTEN_KEYSTORE')); storePassword System.getenv('BAKUTEN_STORE_PASSWORD'); keyAlias System.getenv('BAKUTEN_KEY_ALIAS') ?: 'upload'; keyPassword System.getenv('BAKUTEN_KEY_PASSWORD') } }
+        buildTypes.release.signingConfig = signingConfigs.upload
+    }
+}
+preBuild.dependsOn web

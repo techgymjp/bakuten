@@ -41,6 +41,9 @@ export const CFG = {
   pass: { moves: 5, times: 2 },        // この数以上合う回が times 回たまると、補助がひとつ減る
   partHold: 0.72, streak: 3,           // 「ここだけ練習」：支えたと認める所、つづけて合わせる回数
 
+  // 目を閉じて（秒は手の秒）。tol は速さごとの、合ったとみなす幅
+  eyes: { lead: 2.6, ready: 1.5, ahead: 0.12, minGap: 0.42, after: 0.5, rest: 1.4, tol: [0.4, 0.3, 0.24, 0.17] },
+
   // ブリッジ（なぞって上げ、止めて、なぞって下りる。秒は手の秒）
   bridge: {
     guide: { cx: -0.53, rx: 0.62, ry: 0.95, start: 28 },

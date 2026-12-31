@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { clamp, lerp } from './body.js?v=6';
+import { clamp, lerp } from './body.js?v=7';
 
 // 人の形。CC0 の人体データ（assets/*.bin）を、横から見た骨組みに合わせて動かす。
 // 首も頭も1枚の皮膚でつながっているので、ずれない。
@@ -8,7 +8,7 @@ const sub = (a, b) => V().subVectors(a, b), mixV = (a, b, t) => V().lerpVectors(
 const xy = (p, z = 0) => V(p[0], p[1], z);
 
 export async function load(name) {
-  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=6`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
+  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=7`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
   const [bin, img] = await Promise.all([get('bin').then(r => r.arrayBuffer()), get('webp').then(r => r.blob()).then(picture)]);
   const hl = new DataView(bin).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, hl))), n = h.n; let o = 4 + hl;
   const take = (A, k) => { const a = new A(bin, o, k); o += a.byteLength; return a; };
@@ -84,6 +84,8 @@ export class Figure {
     const bend = d => q2.setFromAxisAngle(V(1, 0, 0), -d * D), fgq = hq.clone().multiply(bend(cu)), o = V(0, -this.kn, 0).applyQuaternion(hq).add(w); this.put(b('fing'), o, fgq);
     const o2 = this[s].tip.clone().applyQuaternion(fgq).add(o); this.put(b('tips'), o2, fgq.clone().multiply(bend(cu * .8))); this.put(b('thumb'), this[s].th.clone().applyQuaternion(hq).add(w), hq);
   }
+  // 本人の目線の時は、自分の頭と首を描かない
+  behead() { const a = this.bones[this.ix.s3].matrixWorld; for (const b of ['head', 'neck']) this.bones[this.ix[b]].matrixWorld.copy(a).scale(S1.set(1e-4, 1e-4, 1e-4)).setPosition(this.sp3.x, this.sp3.y, this.sp3.z); this.sk.update(); }
   done() { this.sk.needsUpdate = true; }
 
   // 主人公。横から見た骨組み j（+x が前）に合わせる

@@ -1,5 +1,5 @@
-import { CFG } from './config.js?v=6';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=6';
+import { CFG } from './config.js?v=7';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=7';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
 const B = CFG.bridge, guideOf = skill => skill === 'bridge' ? B.guide : CFG.guide;

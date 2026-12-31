@@ -1,19 +1,23 @@
-import { CFG, URL_GAME } from './config.js?v=6';
-import { Game } from './game.js?v=6';
-import { load } from './figure.js?v=6';
-import { Stage } from './scene.js?v=6';
-import { pilot, snap, film, Compare } from './replay.js?v=6';
-import * as snd from './sound.js?v=6';
+import { CFG, URL_GAME } from './config.js?v=7';
+import { Game } from './game.js?v=7';
+import { load } from './figure.js?v=7';
+import { Stage } from './scene.js?v=7';
+import { pilot, snap, film, Compare } from './replay.js?v=7';
+import { Eyes } from './eyes.js?v=7';
+import * as snd from './sound.js?v=7';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
 const store = { get: (k, d) => { try { return localStorage.getItem('bakuten.' + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('bakuten.' + k, v); } catch { } } };
+// アプリの「戻る」。閉じる物がなければ false を返し、アプリを終える
+window.bakutenBack = () => { const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; } if (eyes) { endEyes(); return true; } if (!ui.title) { toTitle(); return true; } return false; };
 const light = matchMedia('(pointer:coarse)').matches, pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
-const figs = Promise.all([load('me'), load('coach')]); figs.catch(() => { });
+const WHO = ['kid', 'me', 'old'], APP = window.BakutenApp; let who = WHO.includes(store.get('who', '')) ? store.get('who', '') : 'me';
+const figs = Promise.all([load(who).catch(() => { who = 'me'; return load('me'); }), load('coach')]); figs.catch(() => { });
 const debug = location.hash === '#debug';
 
 let tx = {}, lang = 'ja', last = { n: 0 }, vib = store.get('vib', '1') === '1', ready = false;
-const ui = { title: true, snap: true, t: 0, sheet: 0 };
+const ui = { title: true, snap: true, look: 'side', calm: store.get('blink', '1') !== '1', t: 0, sheet: 0 };
 
 // ---- 言語
 function guess() {
@@ -29,7 +33,7 @@ const ICONS2 = [ICONS[0], ICONS[1], '<circle cx="12" cy="12" r="9"/><path d="M12
 const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" cy="12" r="9"/><path d="M10 8v8M14 8v8"/>', '<path d="M12 4v15M6 13l6 6 6-6"/>'];
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'] };
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=6`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=7`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -40,6 +44,7 @@ async function setLang(l) {
     [...$(id).children].forEach((e, i) => { e.children[1].textContent = tx[mv[i]]; e.children[2].textContent = tx[tl[i]]; });
   }
   for (const [id, sk] of [['lvHand', 'hand'], ['lvTuck', 'tuck']]) { $(id).textContent = ''; for (let i = 0; i < 4; i++) $(id).add(new Option(tx['l' + (i + 1)], i)); $(id).value = lvl[sk]; }
+  $('who').textContent = ''; WHO.forEach((w, i) => $('who').add(new Option(tx['y' + (6 + i)], w))); $('who').value = who; viewName();
   $('lvHandT').textContent = `${tx.level}: ${tx.k1}`; $('lvTuckT').textContent = `${tx.level}: ${tx.k2}`;
   [...$('faults').children].forEach((b, i) => { b.textContent = tx['f' + (i + 1)]; });
   $('home').ariaLabel = tx.home; $('lang').value = l; labels();
@@ -49,6 +54,7 @@ async function setLang(l) {
   cueKey = null;
 }
 
+const LOOK = ['side', 'back', 'own'], viewName = () => { $('viewBtn').textContent = tx['y' + (1 + LOOK.indexOf(ui.look))]; };
 const labels = () => { $('start').textContent = ready ? tx.k0 : tx.loading; $('start1').textContent = tx.k1; $('start2').textContent = tx.k2; $('revBtn').textContent = tx.rev; for (const e of document.querySelectorAll('.later')) e.hidden = !ready; $('cut').hidden = !ready; $('revBtn').disabled = !ready; };
 
 // ---- 遊びの出来事
@@ -71,7 +77,7 @@ const EV = {
   done: r => {
     if (game.part) { partDone(); return; }
     last = r; const br = game.skill === 'bridge', all = r.n === r.of, up = br ? (all ? tx.next.replace('{x}', tx.k1) : '') : advance(r.n); if (all) snd.play('all');
-    $('score').textContent = all ? tx.a_all : tx.res.replace('6', r.of).replace('৬', '৪').replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); $('tip').hidden = !up && all; $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br;
+    $('score').textContent = all ? tx.a_all : tx.res.replace('6', r.of).replace('৬', '৪').replace('{n}', r.n); $('tip').textContent = up || (all ? '' : tx[r.tip]); const go = !!nextUp || (br && all); $('again').textContent = go ? up : tx.again; $('same').hidden = !(br && all); $('result').classList.toggle('go', go); toHand = br && all; $('tip').hidden = go || (!up && all); $('tip').className = up ? 'up' : ''; $('cmp').hidden = !r.at || !(r.at in marks); $('prog').hidden = br;
     $('moves').textContent = ''; r.oks.forEach((v, i) => { const e = document.createElement('li'); e.className = v ? 'y' : ''; const nm = tx[NAMES[game.skill][i]]; e.textContent = nm; e.ariaLabel = `${nm} ${v ? '○' : '–'}`; $('moves').append(e); });
     body.classList.add('over'); $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; doneAt = performance.now();
   },
@@ -95,7 +101,7 @@ function advance(n) {
   $('prog').textContent = tx['l' + (was[0] + 1)]; const s = document.createElement('i'), full = nextUp || msg === tx.real1; s.textContent = [0, 1].map(i => full || i < cnt[k] ? '●' : '○').join(''); $('prog').append(' ', s);
   return msg;
 }
-let nextUp = null;
+let nextUp = null, toHand = false; // 赤いボタンで次へ進む時に使う
 // ここだけ練習：1回ごとの後始末。3回つづけて合ったら終わり
 function partDone() {
   const r = game.res[game.part.k], ok = r?.ok; streak = ok ? streak + 1 : 0; partAt = ui.t + (ok ? .9 : 1.7);
@@ -106,7 +112,7 @@ game.speed = Math.min(3, Math.max(0, +store.get('speed', '0') || 0));
 let doneAt = 0, cueKey = null, stage;
 
 function fresh() {
-  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br ? 3 : lvl[game.skill]; body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
+  if (nextUp) { nextUp(); nextUp = null; } const br = game.skill === 'bridge'; game.level = game.part ? 0 : br ? 3 : lvl[game.skill]; body.classList.toggle('bridge', br); cmp = null; ui.ghost = null; ui.sheet = 0; ui.look = 'side'; $('lab').hidden = $('legend').hidden = true; body.classList.remove('watch', 'over'); rec = []; marks = {};
   $('lvl').textContent = game.part ? tx.only : br ? tx.k0 : tx['l' + (game.level + 1)];
   game.reset(); [...$('dots').children].forEach((e, i) => { e.className = game.part && i < streak ? 'y' : ''; e.hidden = i >= (game.part ? CFG.streak : game.moves.length); }); $('result').hidden = true; ui.snap = true; snd.distant(false); }
 function toTitle() { game.part = null; nextUp?.(); nextUp = null; fresher = ''; fresh(); game.skill = 'hand'; game.level = 3; game.reset(); ui.title = true; body.classList.add('title'); }
@@ -114,7 +120,7 @@ function toTitle() { game.part = null; nextUp?.(); nextUp = null; fresher = ''; 
 // ---- 見くらべ
 function lab(text, over) { $('labText').textContent = text; $('lab').hidden = false; $('only').hidden = !!over; ui.sheet = stage.w / stage.h < .8 ? ($('lab').offsetHeight + 12) / stage.h : 0; }
 function watch(mine, model, stop, tip, names, kind) {
-  cmp = new Compare(mine, model, stop); cmp.tip = tip; cmp.kind = kind; cmp.wait = 0; body.classList.add('watch'); body.classList.remove('over'); $('result').hidden = true; $('legend').hidden = false;
+  ui.look = 'side'; viewName(); $('viewBtn').hidden = false; cmp = new Compare(mine, model, stop); cmp.tip = tip; cmp.kind = kind; cmp.wait = 0; body.classList.add('watch'); body.classList.remove('over'); $('result').hidden = true; $('legend').hidden = kind === 'model';
   $('legend').children[0].textContent = names[0]; $('legend').children[1].textContent = names[1]; cueKey = '!'; $('cue').textContent = ''; ui.snap = true; ui.sheet = 0;
 }
 function compare() {
@@ -126,9 +132,13 @@ function showFault() {
   const f = film('hand', 0, 3, FAULT[fault - 1]), end = k => f.A.reduce((m, s, i) => s.st === k ? i : m, 0), sup = f.A.findIndex(s => s.st === 'support' && s.qh >= .3);
   watch(f, film('hand', 0, 3), [end('up') - 45, end('hold'), sup, end('support')][fault - 1], tx['x' + fault], [tx.bad, tx.good], 'fault'); lab(tx['f' + fault]);
 }
-function endWatch() { cmp = null; ui.ghost = null; $('legend').hidden = true; body.classList.remove('watch'); body.classList.add('over'); cueKey = '!'; $('cue').textContent = ''; $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; ui.snap = true; doneAt = performance.now(); }
+// お手本だけを、くり返し見る。向きを変えられる
+function showModel(k) {
+  game.skill = k; game.part = null; fresh(); ui.title = false; body.classList.remove('title'); const f = film(k, game.speed, 3); watch(f, f, 1e9, '', ['', ''], 'model'); $('lvl').hidden = false; $('lvl').textContent = tx[{ bridge: 'k0', hand: 'k1', tuck: 'k2' }[k]];
+}
+function endWatch() { ui.look = 'side'; cmp = null; ui.ghost = null; $('legend').hidden = true; body.classList.remove('watch'); body.classList.add('over'); cueKey = '!'; $('cue').textContent = ''; $('result').hidden = false; ui.sheet = stage.w / stage.h < .8 ? ($('result').offsetHeight + 12) / stage.h : 0; ui.snap = true; doneAt = performance.now(); }
 function stepWatch(dt) {
-  const c = cmp, mine = c.kind === 'mine';
+  const c = cmp, mine = c.kind === 'mine'; if (c.kind === 'model') { c.step(dt, 1); if (c.done && (c.wait += dt) > 1) { c.i = 0; c.done = false; c.wait = 0; ui.snap = true; } return c.mine; }
   if (c.step(dt, mine ? Math.max(.3, game.sp.slow / 5) : 1)) { $('cue').textContent = c.tip; $('cue').className = 'now'; $('lvl').textContent = mine ? tx.go : ''; c.wait = 2.2; }
   if (c.held && !mine && (c.wait -= dt) <= 0) { c.held = false; $('cue').textContent = ''; }
   if (c.done && (c.wait += dt) > (mine ? 1.4 : 1)) { if (mine) { endWatch(); return game; } c.i = 0; c.done = false; c.wait = 0; ui.snap = true; }
@@ -161,13 +171,13 @@ function cue() {
 
 // ---- 入力（1本の指だけを追う）
 const view = $('view'); let pid = null;
-const at = e => { const [x, y] = stage.world(e.clientX, e.clientY); return [x, y, e.clientY / stage.h]; };
+const at = e => { const [x, y] = stage.world(flip ? stage.w - e.clientX : e.clientX, e.clientY); return [x, y, e.clientY / stage.h]; };
 view.addEventListener('pointerdown', e => {
   if (ui.title || pid !== null || e.button > 0) return; e.preventDefault();
   if (cmp) { if (cmp.held) { cmp.held = false; $('cue').textContent = ''; } else if (cmp.kind === 'mine') endWatch(); return; }
   if (game.auto && game.st !== 'done') return;
   fresher = ''; if (game.part && streak >= CFG.streak) return;
-  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; fresh(); frame(0); }
+  if (game.st === 'done') { if (performance.now() - doneAt < 350) return; if (toHand) { again(); return; } fresh(); frame(0); }
   snd.unlock(); pid = e.pointerId; try { view.setPointerCapture(pid); } catch { } game.press(...at(e));
 });
 view.addEventListener('pointermove', e => { if (e.pointerId === pid && !game.auto) game.move(...at(e)); });
@@ -176,7 +186,34 @@ view.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = n
 view.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
 
+// ---- 目を閉じて
+let eyes = null, lock = null;
+const voice = () => { try { return speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang === 'zh-TW' ? 'zh' : lang)); } catch { } };
+function say(text, rate = 1) {
+  if (!$('sound').checked) return; if (APP?.say) { APP.say(text, lang, rate); return; }
+  try { const v = voice(); if (!v) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = rate; speechSynthesis.speak(u); } catch { }
+}
+function showEyes(k) {
+  game.skill = k; game.part = null; fresh(); ui.title = false; body.classList.remove('title'); $('eyes').hidden = false; $('eyesWord').textContent = tx.z2; $('eyesNum').textContent = ''; $('eyesHelp').hidden = false; snd.setMusic(false);
+  eyes = new Eyes(k, game.speed, {
+    play: (n, v, r) => snd.play(n, v, r, true), buzz, say: (w, r) => say(tx[w], r), show: w => { $('eyesWord').textContent = tx[w]; $('eyesWord').className = w === 'z2' ? '' : 'on'; if (w !== 'z2') $('eyesNum').textContent = ''; },
+    result: n => { const s = n === 4 ? tx.a_all : tx.res.replace('6', 4).replace('৬', '৪').replace('{n}', n); $('eyesWord').className = ''; $('eyesWord').textContent = ''; $('eyesNum').textContent = s; $('eyesHelp').hidden = true; if (n === 4) snd.play('all', .7, 1, true); say(s); },
+  });
+  navigator.wakeLock?.request('screen').then(l => { if (eyes) lock = l; else l.release(); }).catch(() => { });
+}
+function endEyes() { if (!eyes) return; eyes = null; lock?.release().catch(() => { }); lock = null; $('eyes').hidden = true; try { APP?.hush ? APP.hush() : speechSynthesis.cancel(); } catch { } snd.setMusic($('bgm').checked); toTitle(); }
+let eid = null; const hitEyes = v => { if (eyes?.tap(v)) snd.play('ok', .45, v ? 1.2 : 1.5, true); };
+$('eyes').addEventListener('pointerdown', e => { if (e.target.closest('button') || eid !== null) return; e.preventDefault(); snd.unlock(); eid = e.pointerId; try { $('eyes').setPointerCapture(eid); } catch { } hitEyes(true); });
+for (const n of ['pointerup', 'pointercancel']) $('eyes').addEventListener(n, e => { if (e.pointerId === eid) { eid = null; if (n === 'pointerup') hitEyes(false); } });
+$('eyesEnd').onclick = endEyes;
+
 // ---- 画面のボタン
+let flip = store.get('mirror', '0') === '1'; const setFlip = v => { flip = v; body.classList.toggle('mirror', v); }; setFlip(flip);
+$('viewBtn').onclick = () => { ui.look = LOOK[(LOOK.indexOf(ui.look) + 1) % 3]; viewName(); ui.snap = true; };
+for (const [id, f] of [['eyesOf', showEyes], ['modelOf', showModel]]) for (const b of $(id).children) b.addEventListener('click', () => { $('rev').close(); pend = () => f(b.dataset.k); care(); });
+$('mirror').onchange = e => { store.set('mirror', e.target.checked ? 1 : 0); setFlip(e.target.checked); };
+$('blink').onchange = e => { store.set('blink', e.target.checked ? 1 : 0); ui.calm = !e.target.checked; };
+$('who').onchange = async e => { const w = e.target.value; e.target.disabled = true; try { stage.setMe(await load(w)); who = w; store.set('who', w); } catch { e.target.value = who; } e.target.disabled = false; ui.snap = true; };
 const open = d => { if (!ui.title && !cmp && game.st !== 'done') fresh(); $(d).showModal(); $(d).scrollTop = 0; };
 for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => { snd.unlock(); snd.play('tap', .7, 1, true); });
 for (const b of document.querySelectorAll('[data-a=close]')) b.onclick = () => b.closest('dialog').close();
@@ -185,7 +222,7 @@ const pick = s => { chosen = s; pend = null; care(); }; let chosen = 'hand';
 $('start').onclick = () => pick('bridge'); $('start1').onclick = () => pick('hand'); $('start2').onclick = () => pick('tuck');
 $('ok').onclick = () => { $('notice').close(); store.set('safe', '1'); if (!pend) game.skill = chosen; ui.title = false; body.classList.remove('title'); fresh(); if (pend) { pend(); pend = null; } };
 $('home').onclick = toTitle; $('howBtn').onclick = () => open('how'); $('setBtn').onclick = $('pace').onclick = () => open('settings');
-$('again').onclick = fresh; $('cmp').onclick = compare;
+const again = () => { if (toHand) pick('hand'); else fresh(); }; $('again').onclick = again; $('same').onclick = fresh; $('cmp').onclick = compare;
 $('revBtn').onclick = () => open('rev');
 [...$('faults').children].forEach((b, i) => { b.addEventListener('click', () => { fault = i + 1; $('rev').close(); pend = showFault; care(); }); });
 $('only').onclick = () => { game.part = PART[fault - 1]; streak = 0; fresh(); };
@@ -196,12 +233,23 @@ $('sound').onchange = e => { snd.setSound(e.target.checked); store.set('sound', 
 $('bgm').onchange = e => { snd.setMusic(e.target.checked); store.set('bgm', e.target.checked ? 1 : 0); };
 $('vib').onchange = e => { vib = e.target.checked; store.set('vib', vib ? 1 : 0); buzz(20); };
 $('lang').onchange = e => { store.set('lang', e.target.value); setLang(e.target.value); };
+// 指で描いた線と、その瞬間の体を1枚の絵にする
+let purl = '';
+async function picture() {
+  if (!rec.length) return null; const pick = game.skill === 'tuck' ? rec.reduce((m, s, i) => s.st === 'flip' && s.fl && s.fl.c > (rec[m].fl?.c ?? 0) ? i : m, 0) : game.skill === 'bridge' ? rec.reduce((m, s, i) => s.bu > rec[m].bu ? i : m, 0) : Math.max(0, rec.reduce((m, s, i) => s.st === 'air' ? i : m, 0));
+  const c = new Compare({ A: rec, marks, g: game, stroke: game.stroke }, { A: rec, marks, g: game, stroke: game.stroke }, 1e9), v = c.view(c.m, pick), st = stage, keep = [ui.snap, ui.sheet, ui.ghost]; Object.assign(ui, { snap: true, sheet: 0, ghost: null }); st.draw(v, 0, ui); st.line.mesh.material.opacity = 1; st.draw(v, 0, ui);
+  const e = st.card((g, shot, W, H) => { g.save(); if (flip) { g.translate(W, 0); g.scale(-1, 1); } shot(); g.restore(); g.fillStyle = 'rgba(28,42,61,.86)'; g.fillRect(0, H - 150, W, 150); g.textAlign = 'center'; g.textBaseline = 'middle'; const f = (t, y, s, c) => { g.fillStyle = c; do g.font = `900 ${s}px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif`; while (g.measureText(t).width > W - 60 && --s > 18); g.fillText(t, W / 2, y); }; f($('score').textContent, H - 98, 56, '#ffd35c'); f(`${tx.title}  #techgym`, H - 38, 34, '#fff6e4'); });
+  [ui.snap, ui.sheet, ui.ghost] = [true, keep[1], keep[2]]; frame(0); return new Promise(r => e.toBlob(r, 'image/jpeg', .88));
+}
 $('share').onclick = async () => {
+  let pic = null; try { pic = await picture(); } catch { }
   const text = `${({ bridge: tx.stext3, tuck: tx.stext2 }[game.skill] || tx.stext).replace('{n}', last.n)} #techgym`;
-  if (light && navigator.share) { try { await navigator.share({ text, url: URL_GAME }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (APP?.share) { const r = new FileReader(); r.onload = () => APP.share(`${text} ${URL_GAME}`, String(r.result).split(',')[1] || ''); if (pic) r.readAsDataURL(pic); else APP.share(`${text} ${URL_GAME}`, ''); return; }
+  if (light && navigator.share) { const files = pic ? [new File([pic], 'bakuten.jpg', { type: 'image/jpeg' })] : [], d = files.length && navigator.canShare?.({ files }) ? { files, text: `${text} ${URL_GAME}` } : { text, url: URL_GAME }; try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const t = encodeURIComponent(text), u = encodeURIComponent(URL_GAME);
   $('stext').textContent = `${text} ${URL_GAME}`; $('copy').textContent = tx.copy;
   $('sx').href = `https://twitter.com/intent/tweet?text=${t}&url=${u}`; $('sl').href = `https://line.me/R/msg/text/?${t}%20${u}`; $('sf').href = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
+  if (pic) { if (purl) URL.revokeObjectURL(purl); purl = URL.createObjectURL(pic); $('simg').src = $('ssave').href = purl; } $('simg').hidden = $('ssave').hidden = !pic;
   $('sharing').showModal();
 };
 $('copy').onclick = async () => {
@@ -212,6 +260,7 @@ $('copy').onclick = async () => {
 // ---- 毎回の描画
 function frame(dt) {
   ui.t += dt; if (dt && !document.querySelector('dialog[open]')) { let d = Math.min(dt, .1); while (d > 0) { const s = Math.min(d, 1 / 60); if (!cmp) { if (game.auto) pilot(game); if (!ui.title && !['ready', 'wait', 'done'].includes(game.st)) rec.push(snap(game)); game.update(s); } d -= s; } if (game.part && game.st === 'done' && ui.t > partAt) fresh(); }
+  if (eyes) { eyes.step(dt); return; }
   const g = cmp ? stepWatch(document.querySelector('dialog[open]') ? 0 : dt) : game; cue(); stage.draw(g, dt, ui); ui.snap = false;
 }
 let prev = 0, busy = false;
@@ -222,19 +271,21 @@ function loop(now) {
   if (light && dt < .0125) return; // 120Hzの端末でも60回まで
   prev = now; frame(Math.min(dt, .1)); if (!still) stage.pace(dt);
 }
-document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden); if (document.hidden) { pid = null; if (!ui.title && !cmp && game.st !== 'done') fresh(); } prev = performance.now(); });
+document.addEventListener('visibilitychange', () => { snd.sleep(document.hidden); if (document.hidden) { pid = null; endEyes(); if (!ui.title && !cmp && game.st !== 'done') fresh(); } prev = performance.now(); });
 addEventListener('resize', () => { if (stage) { stage.resize(); ui.snap = true; } });
 
 // ---- 準備。音も絵も作り終えてから「はじめる」を押せるようにする
 (async () => {
   for (const [k, v] of Object.entries(LANGS)) $('lang').add(new Option(v, k));
   $('sound').checked = store.get('sound', '1') === '1'; $('vib').checked = vib; $('vibLine').hidden = !navigator.vibrate || !light; $('pc').hidden = !pc;
+  $('blink').checked = !ui.calm; $('mirror').checked = flip; try { speechSynthesis.getVoices(); } catch { }
   $('bgm').checked = store.get('bgm', '1') === '1'; snd.setSound($('sound').checked); snd.setMusic($('bgm').checked);
   const bar = v => { $('load').firstElementChild.style.transform = `scaleX(${v})`; };
   const L = setLang(guess()); bar(.15);
   await new Promise(r => setTimeout(r)); stage = new Stage(view, light, await figs); frame(0); bar(.4);
   await Promise.all([L, snd.loadSound(v => bar(.4 + .6 * v))]);
   ready = true; $('start').disabled = false; labels(); $('load').style.visibility = 'hidden';
-  if (debug) window.bk = { get cmp() { return cmp; }, lvl, game, stage, ui, frame, fresh, setLang, stop: v => { busy = v; } };
+  if (debug) window.bk = { get cmp() { return cmp; }, get eyes() { return eyes; }, picture, lvl, game, stage, ui, frame, fresh, setLang, stop: v => { busy = v; } };
   prev = performance.now(); requestAnimationFrame(loop);
+  if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:' || location.hash === '#sw') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();

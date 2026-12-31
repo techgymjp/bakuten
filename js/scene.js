@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=6';
-import { CFG } from './config.js?v=6';
-import { com, clamp, lerp } from './body.js?v=6';
-import { guidePoint, SPOT } from './game.js?v=6';
+import { Figure, skinMat } from './figure.js?v=7';
+import { CFG } from './config.js?v=7';
+import { com, clamp, lerp } from './body.js?v=7';
+import { guidePoint, SPOT } from './game.js?v=7';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -50,6 +50,16 @@ function back(g, w, h) {
     g.fillStyle = '#fff'; g.fillRect(x - .08 * m, Y(3.48), 2.16 * m, 2.06 * m); sky(g, x, Y(3.4), 2 * m, 1.9 * m, i + 3); g.fillStyle = '#fff'; g.fillRect(x + .97 * m, Y(3.4), .06 * m, 1.9 * m); g.fillRect(x, Y(2.45), 2 * m, .05 * m);
   }
 }
+// 両はしの壁と天井
+function end(g, w, h) {
+  const m = w / 9, Y = y => h - y * m; g.fillStyle = grad(g, 0, 0, 0, h, '#e6eef1', '#f5f9fa', '#eef3f4'); g.fillRect(0, 0, w, h); g.fillStyle = '#9fd0df'; g.fillRect(0, Y(2.96), w, .1 * m);
+  g.fillStyle = '#fff'; g.fillRect(3.3 * m, Y(2.42), 2.1 * m, 2.3 * m); g.fillStyle = '#b9cdd5'; g.fillRect(3.38 * m, Y(2.34), 1.94 * m, 2.22 * m); g.fillStyle = '#dff1f8'; for (const x of [3.5, 4.46]) g.fillRect(x * m, Y(2.12), .74 * m, .8 * m); g.fillStyle = '#8ba3ad'; g.fillRect(4.34 * m, Y(2.34), .02 * m, 2.22 * m);
+  g.fillStyle = '#dbe6ea'; g.fillRect(0, Y(.4), 3.3 * m, .4 * m); g.fillRect(5.4 * m, Y(.4), 3.6 * m, .4 * m); g.fillStyle = '#9fb4bd'; g.fillRect(0, Y(.12), w, .12 * m);
+}
+function ceil(g, w, h) {
+  g.fillStyle = '#eef3f4'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(110,140,155,.28)'; for (let i = 1; i < 6; i++) g.fillRect(w * i / 6, 0, 1.5, h); for (let i = 1; i < 12; i++) g.fillRect(0, h * i / 12, w, 1.5);
+  for (let i = 0; i < 6; i++) for (const x of [.25, .67]) { g.fillStyle = '#cfdde2'; g.fillRect(w * x - 3, h * (i + .3) / 6 - 3, w * .1 + 6, h * .07 + 6); g.fillStyle = '#ffffff'; g.fillRect(w * x, h * (i + .3) / 6, w * .1, h * .07); }
+}
 function floor(g, w, h) {
   g.fillStyle = grad(g, 0, 0, 0, h, '#d89a58', '#cc8b49'); g.fillRect(0, 0, w, h);
   const n = 24, ph = h / n;
@@ -63,7 +73,7 @@ function floorMat(map, wl) {
     s.uniforms.uWall = { value: wl }; s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = 'varying vec3 vW; uniform sampler2D uWall;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 d = normalize(vW - cameraPosition), R = vec3(d.x, -d.y, d.z); float lum = dot(diffuseColor.rgb, vec3(.33)); R.y += (lum - .4) * .012; R.x += (lum - .4) * .01;
-      float z1 = R.z < 0. ? ${WALL.toFixed(1)} : 5.4, t = (z1 - vW.z) / R.z; vec3 Q = vW + R * t; vec2 q = vec2((Q.x + 10.) / 18., clamp((Q.y - vW.y) * 2.3 / 9., 0., .99));
+      float z1 = R.z < 0. ? ${WALL.toFixed(1)} : 5.4, t = min((z1 - vW.z) / (abs(R.z) < .02 ? (R.z < 0. ? -.02 : .02) : R.z), 40.); vec3 Q = vW + R * t; vec2 q = vec2(clamp((Q.x + 10.) / 18., .02, .98), clamp((Q.y - vW.y) * 2.3 / 9., 0., .99));
       vec3 rf = texture2D(uWall, q, 2.6).rgb * .75 + texture2D(uWall, q, 4.4).rgb * .25;
       if (vW.z > ${MAT_Z.toFixed(2)} && R.z < 0.) { float y = R.y * (vW.z - ${MAT_Z.toFixed(2)}) / -R.z; rf = mix(vec3(.045, .2, .42), rf, smoothstep(.26, .34, y)); }
       rf = mix(rf, vec3(dot(rf, vec3(.3, .5, .2))), .35); float fr = clamp(.08 + .55 * pow(1. - R.y, 3.2), 0., .42); outgoingLight = outgoingLight * (1. - fr * .55) + (rf * rf * vec3(1.02, .98, .9)) * fr * 1.5;
@@ -133,6 +143,9 @@ export class Stage {
     this.rt = new T.WebGLRenderTarget(16, 16, { samples: 4 }); this.tm = new T.Matrix4(); this.vc = new T.PerspectiveCamera(); this.bars.push(wl);
     this.glass = add(new T.PlaneGeometry(18, 2.15), mirrorMat(this.rt, this.tm), -1, -.3 + 1.525, WALL + .01); this.glass.renderOrder = -2;
     const bk = this.bk = add(new T.PlaneGeometry(18, 9), new T.MeshBasicMaterial({ map: canvas(1024, 512, back) }), -1, 4.2, 5.4); bk.rotation.y = Math.PI; bk.visible = false;
+    // 後ろから、本人の目線から見る時だけ出す、両はしの壁と天井
+    this.shell = add(new T.PlaneGeometry(9, 9), new T.MeshBasicMaterial({ map: canvas(512, 512, end) }), -10, 4.2, 1); this.shell.rotation.y = Math.PI / 2; const e2 = new T.Mesh(this.shell.geometry, this.shell.material); e2.position.set(0, 0, 18); e2.rotation.y = Math.PI; this.shell.add(e2);
+    const top = new T.Mesh(new T.PlaneGeometry(9, 18), new T.MeshBasicMaterial({ map: canvas(256, 512, ceil) })); top.position.set(0, 2.1, 9); top.rotation.x = Math.PI / 2; this.shell.add(top); this.shell.visible = false; this.look = 'side';
     // マット。上の面は、沈む時だけ形を変える
     this.matG = new T.PlaneGeometry(14, MAT_Z * 2, 92, 8); this.matG.rotateX(-Math.PI / 2);
     const base = add(this.matG, new T.MeshLambertMaterial({ map: canvas(2048, 256, mat) }), -1.6, 0, 0); base.receiveShadow = true; this.sunk = 0;
@@ -199,7 +212,23 @@ export class Stage {
     const k = snap ? 1 : 1 - Math.exp(-dt * 3.2), zoom = this.panel ? Math.max(1, 2.5 / ((1 - this.sheet) * this.vh)) : 1; // 結果の紙が高い時は、少し引いて全身を見せる
     this.zoom = lerp(this.zoom || 1, zoom, k); this.cam.fov = 2 * Math.atan(this.vh * this.zoom / 2 / DIST) / D; this.cam.updateProjectionMatrix(); const mid = this.vh * this.zoom * (.5 - this.ground - this.panel);
     this.cx = lerp(this.cx, this.wantX, k); this.dy = lerp(this.dy, mid, k);
-    this.cam.position.set(this.cx, this.dy + 1.15, DIST); this.cam.lookAt(this.cx, this.dy, 0); this.cam.updateMatrixWorld();
+    this.cam.up.set(0, 1, 0); this.cam.near = 1; this.cam.position.set(this.cx, this.dy + 1.15, DIST); this.aim = [this.cx, this.dy, 0]; if (this.look !== 'side') this.other(); this.cam.lookAt(...this.aim); this.cam.updateMatrixWorld();
+  }
+  // 後ろから（体は手前へ跳んでくる）、本人の目線から
+  other() {
+    const c = this.cam, j = this.j;
+    if (this.look === 'back') { c.position.set(this.cx - 7.9, this.dy + 1.25, .9); this.aim = [this.cx, this.dy, -.1]; }
+    else { const a = j.headA * D, f = [Math.cos(a), Math.sin(a)], u = [-f[1], f[0]], e = [j.head[0] + f[0] * .13 + u[0] * .03, j.head[1] + f[1] * .13 + u[1] * .03]; c.position.set(e[0], e[1], 0); c.up.set(u[0], u[1], 0); this.aim = [e[0] + f[0] - u[0] * .12, e[1] + f[1] - u[1] * .12, 0]; c.near = .04; c.fov = this.w < this.h ? 92 : 66; }
+    c.updateProjectionMatrix();
+  }
+  // 主人公を入れ替える
+  setMe(a) {
+    if (a === this.meA) return; const old = this.me; this.me = new Figure(a, skinMat(a.t)); this.meA = a; this.me.mesh.castShadow = this.me.mesh.receiveShadow = true; this.scene.add(this.me.mesh); this.scene.remove(old.mesh); old.mesh.material.dispose(); old.a.g.dispose(); old.a.t.dispose();
+    if (this.gh) { this.scene.remove(this.gh.mesh); this.gh.mesh.material.dispose(); this.gh = null; }
+  }
+  // 今の画面を、共有用の1枚の絵にする
+  card(paint, W = 1080, H = 1080) {
+    const e = document.createElement('canvas'); e.width = W; e.height = H; const g = e.getContext('2d'), s = this.r.domElement, w = Math.min(s.width, s.height * W / H), h = w * H / W; paint(g, () => g.drawImage(s, (s.width - w) / 2, Math.max(0, s.height * (1 - this.ground) - h * .8), w, h, 0, 0, W, H), W, H); return e;
   }
 
   // 補助の段階に合わせて、台と床の高さを変える
@@ -224,7 +253,7 @@ export class Stage {
     const j = g.j, st = g.st, moved = ['push', 'land'].includes(st) || (st === 'done' && !g.lastFall);
     this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (bd) this.wantX = -.55; if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
     this.panel = st === 'done' ? clamp(ui.sheet - this.ground + .04, 0, .5) : 0; this.sheet = ui.sheet;
-    this.place(ui.snap, dt);
+    this.j = j; const lk = ui.look || 'side'; if (lk !== this.look) { this.look = lk; this.shell.visible = lk !== 'side'; ui.snap = true; } this.place(ui.snap, dt);
 
     // 沈むマット
     if (g.sink > .001 || this.sunk > .001) {
@@ -259,7 +288,7 @@ export class Stage {
     const tr = !tk && !ui.title && (bd ? ['ready', 'lift', 'down'].includes(st) && !g.carry : st === 'takeoff' || st === 'air');
     this.guide.mesh.visible = tr; this.spot.visible = !bd && tr || (!tk && !bd && st === 'support');
     this.start.visible = tr && st !== 'down' && !g.stroke.length; this.run.visible = tr && !g.stroke.length;
-    if (tr) { const b = 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.skill); this.run.position.set(x, y, .3); }
+    if (tr) { const b = ui.calm ? 1 : 1 + .22 * Math.sin(ui.t * 9); this.start.scale.setScalar(b); const [x, y] = guidePoint((ui.t * (bd ? .4 : .9)) % 1, g.skill); this.run.position.set(x, y, .3); }
     this.spot.position.x = st === 'support' ? g.lx : SPOT; if (st === 'wait') this.spot.visible = true;
     const on = g.stroke.length > 1 && !ui.title; this.line.mesh.visible = on; if (on) { this.line.set(g.stroke, .034, .31); this.line.mesh.material.opacity += ((tr ? 1 : .3) - this.line.mesh.material.opacity) * Math.min(1, dt * 7 + (dt ? 0 : 1)); } // 着いた後は薄くして、手を見せる
 
@@ -269,15 +298,16 @@ export class Stage {
     // 体の線
     const w = [j.wr, j.el, j.sh, ...j.sp.slice(1, 4).reverse(), j.sp[0], j.kn, j.an], P = [];
     for (let i = 0; i < w.length - 1; i++) { P.push(w[i], [(w[i][0] + w[i + 1][0]) / 2, (w[i][1] + w[i + 1][1]) / 2]); } P.push(w[w.length - 1]);
-    this.glow.set(P, .011, .27); this.glow.mesh.visible = !ui.title;
-    this.reflect(ui); this.r.render(this.scene, this.cam);
+    this.glow.set(P, .011, .27); this.glow.mesh.visible = !ui.title && lk === 'side'; if (lk !== 'side') this.line.mesh.visible = this.guide.mesh.visible = false;
+    if (lk !== 'side') for (const o of [this.ring.mesh, this.zoneArc.mesh, this.needle, this.topBar, this.core, this.run, this.start]) o.visible = false;
+    this.reflect(ui); if (lk === 'own') this.me.behead(); this.r.render(this.scene, this.cam);
   }
 
   // 鏡に映る部屋を、鏡の向こう側に置いたカメラから描く
   reflect() {
     const r = this.r; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; if (!this.glass.visible) return;
-    const v = this.vc, p = this.cam.position; v.fov = this.cam.fov; v.aspect = this.cam.aspect; v.near = 1; v.far = 40; v.updateProjectionMatrix();
-    v.position.set(p.x, p.y, 2 * WALL - p.z); v.lookAt(this.cx, this.dy, 2 * WALL); v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert();
+    const v = this.vc, p = this.cam.position; v.fov = this.cam.fov; v.aspect = this.cam.aspect; v.near = this.cam.near; v.far = 40; v.updateProjectionMatrix();
+    v.position.set(p.x, p.y, 2 * WALL - p.z); v.up.copy(this.cam.up); v.lookAt(this.aim[0], this.aim[1], 2 * WALL - this.aim[2]); v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert();
     this.tm.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     const hide = [this.glass, ...this.bars, this.glow.mesh, this.guide.mesh, this.line.mesh, this.start, this.run, this.ring.mesh, this.zoneArc.mesh, this.needle, this.topBar, this.core, this.plumb, this.zone, this.rail, this.heel, this.dot, this.dot2].filter(o => o.visible);
     for (const o of hide) o.visible = false; this.bk.visible = true; r.setRenderTarget(this.rt); r.render(this.scene, v); r.setRenderTarget(null); this.bk.visible = false; for (const o of hide) o.visible = true;
