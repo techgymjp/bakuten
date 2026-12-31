@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.min.js';
-import { Figure, skinMat } from './figure.js?v=9';
-import { CFG } from './config.js?v=9';
-import { com, clamp, lerp } from './body.js?v=9';
-import { guidePoint, SPOT } from './game.js?v=9';
+import { Figure, skinMat } from './figure.js?v=10';
+import { CFG } from './config.js?v=10';
+import { com, clamp, lerp } from './body.js?v=10';
+import { guidePoint, SPOT } from './game.js?v=10';
 
 const D = Math.PI / 180, MAT_Z = 0.8, DIST = 8.5;
 const c = h => new T.Color(h);
@@ -257,7 +257,7 @@ export class Stage {
     if (this.lv !== g.level || this.sk !== g.el) { const link = this.lv === g.level && dox && g.ei; this.setLevel(g); if (!link) ui.snap = true; } this.ghost(ui.ghost);
     const tk = g.up2, sq = g.seq.some(e => e === 'tuck' || e === 'layout' || e === 'twist'); if (this.tall !== sq) { this.tall = sq; this.resize(); ui.snap = true; }
     const j = g.j, st = g.st, moved = ['push', 'land'].includes(st) || (st === 'done' && !g.lastFall);
-    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (st === 'hold' && g.linked) this.wantX = -.3; if (bd) this.wantX = -.55; if (g.el === 'kick') this.wantX = ui.title ? -.42 : ['ready', 'kick'].includes(st) ? -.45 : -.95; if (g.el === 'macaco' && st === 'mair') this.wantX = lerp(-.62, -1.1, g.p); if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
+    this.wantX = tk && !ui.title && st !== 'done' ? -.34 : tk && st === 'done' && !g.lastFall ? -.65 : moved ? g.lx - .7 : st === 'wait' ? -.75 : st === 'support' ? lerp(-.62, g.lx - .25, clamp(g.qh * 1.3)) : st === 'done' ? -.45 : -.62; if (st === 'hold' && g.linked) this.wantX = -.3; if (bd) this.wantX = -.55; if (g.el === 'kick') this.wantX = ui.title ? -.42 : ['ready', 'kick'].includes(st) ? -.45 : st === 'turn' ? -.2 : st === 'rise' ? -1.6 : -.95; if (g.el === 'macaco' && st === 'mair') this.wantX = lerp(-.62, -1.1, g.p); if (ui.title) this.wantX = -.42; if (st === 'done' && this.w / this.h >= .8) this.wantX += .9;
     if (g.seq.length > 1) { const hw = Math.max(0, 9 - this.vh * this.w / this.h * .5 * (DIST - WALL) / DIST); this.wantX = clamp(this.wantX, -1 - hw - g.ox, -1 + hw - g.ox); } // 壁の端を見せない
     this.panel = st === 'done' ? clamp(ui.sheet - this.ground + .04, 0, .5) : 0; this.sheet = ui.sheet;
     this.j = j; const lk = ui.look || 'side'; if (lk !== this.look) { this.look = lk; this.shell.visible = lk !== 'side'; ui.snap = true; } this.place(ui.snap, dt);

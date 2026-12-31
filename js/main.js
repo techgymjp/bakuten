@@ -1,10 +1,10 @@
-import { CFG, URL_GAME } from './config.js?v=9';
-import { Game } from './game.js?v=9';
-import { load } from './figure.js?v=9';
-import { Stage } from './scene.js?v=9';
-import { pilot, snap, film, Compare } from './replay.js?v=9';
-import { Eyes } from './eyes.js?v=9';
-import * as snd from './sound.js?v=9';
+import { CFG, URL_GAME } from './config.js?v=10';
+import { Game } from './game.js?v=10';
+import { load } from './figure.js?v=10';
+import { Stage } from './scene.js?v=10';
+import { pilot, snap, film, Compare } from './replay.js?v=10';
+import { Eyes } from './eyes.js?v=10';
+import * as snd from './sound.js?v=10';
 
 const LANGS = { ja: '日本語', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ko: '한국어', 'zh-TW': '繁體中文', id: 'Bahasa Indonesia', ru: 'Русский', vi: 'Tiếng Việt', tr: 'Türkçe', th: 'ไทย', ar: 'العربية', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو', sw: 'Kiswahili', ta: 'தமிழ்' };
 const RTL = ['ar', 'ur'], $ = id => document.getElementById(id), body = document.body;
@@ -34,7 +34,7 @@ const ICONS0 = ['<path d="M12 20V5M6 11l6-6 6 6"/>', ICONS[2], '<circle cx="12" 
 const NAMES = { bridge: ['q1', 'm3', 'q3', 'q4'], hand: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], tuck: ['m1', 'm2', 't3', 't4', 't5', 'm6'], round: ['n1', 'n2', 'm4', 'm5', 'm6'], layout: ['m1', 'm2', 'n3', 'n4', 'n5', 'm6'], twist: ['m1', 'm2', 'n3', 'n4', 'n6', 'm6'], kick: ['v1', 'v2', 'v3', 'v4'], macaco: ['o1', 'o2', 'o3', 'n2', 'm6'] };
 const HARD = { kick: 'ka', round: 'k3', layout: 'k4', twist: 'k5', rohand: 'k6', series: 'k7', macaco: 'kb' }, KN = { bridge: 'k0', hand: 'k1', tuck: 'k2', ...HARD, show: 'd0' }, LK = k => HARD[k] || k === 'show' ? 'hard' : k; // 難しい技は、補助の段階をひとつにまとめる（手を添える、なし）
 async function setLang(l) {
-  let d; try { const r = await fetch(`lang/${l}.json?v=9`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
+  let d; try { const r = await fetch(`lang/${l}.json?v=10`); if (!r.ok) throw 0; d = await r.json(); } catch { if (l !== 'ja' && !tx.title) return setLang('ja'); $('lang').value = lang; return; }
   tx = d; lang = l; document.documentElement.lang = l; document.documentElement.dir = RTL.includes(l) ? 'rtl' : 'ltr'; document.title = tx.title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx[e.dataset.t];
   const h = $('name'); h.textContent = '';
@@ -162,7 +162,7 @@ function stepWatch(dt) {
 }
 
 function cue() {
-  if (cmp || (game.part && game.st === 'done')) return; $('lvl').hidden = !['ready', 'wait'].includes(game.st);
+  if (cmp || (game.part && game.st === 'done')) return; $('lvl').hidden = !['ready', 'wait'].includes(game.st) || game.ei > 0;
   const g = game, st = g.st, easy = g.sp.cue; let k = '', now = false;
   if (ui.title) return;
   if (g.auto) k = '';
@@ -236,7 +236,7 @@ $('viewBtn').onclick = () => { ui.look = LOOK[(LOOK.indexOf(ui.look) + 1) % 3]; 
 for (const [id, f] of [['eyesOf', showEyes], ['modelOf', showModel], ['moreModel', showModel]]) $(id).addEventListener('click', e => { const k = e.target.dataset.k; if (!k) return; $('rev').close(); pend = () => f(k); care(k); });
 $('more').addEventListener('click', e => { const k = e.target.dataset.k; if (k) { $('hard').close(); pick(k); } }); $('moreBtn').onclick = () => open('hard');
 // ---- 発表会：技を並べて、30秒までの演技を作る
-const SHOW = ['round', 'hand', 'tuck', 'layout', 'twist'], saved = store.get('show', '').split(',').filter((k, i) => SHOW.includes(k) && (k !== 'round' || !i)).slice(0, CFG.show.max); let act = saved.length ? saved : ['round', 'hand', 'tuck'];
+const SHOW = ['kick', 'round', 'hand', 'tuck', 'layout', 'twist', 'macaco'], saved = store.get('show', '').split(',').filter((k, i) => SHOW.includes(k) && (k !== 'round' || !i)).slice(0, CFG.show.max); let act = saved.length ? saved : ['round', 'hand', 'tuck'];
 const fits = l => { if (!l.length) return true; if (l.length > CFG.show.max || l.lastIndexOf('round') > 0) return false; const f = film('show', pace, 3, null, l); return f.g.st === 'done' && f.A.length / 60 <= CFG.show.sec && f.g.lx - CFG.step + f.g.ox >= CFG.show.end; };
 function program() {
   while (act.length > 1 && !fits(act)) act.pop(); // 遅い速さに変えた時は、30秒に収まる所まで

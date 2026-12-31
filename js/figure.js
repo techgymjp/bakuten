@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { clamp, lerp, ease } from './body.js?v=9';
+import { clamp, lerp, ease } from './body.js?v=10';
 
 // 人の形。CC0 の人体データ（assets/*.bin）を、横から見た骨組みに合わせて動かす。
 // 首も頭も1枚の皮膚でつながっているので、ずれない。
@@ -8,7 +8,7 @@ const sub = (a, b) => V().subVectors(a, b), mixV = (a, b, t) => V().lerpVectors(
 const xy = (p, z = 0) => V(p[0], p[1], z);
 
 export async function load(name) {
-  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=9`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
+  const u = `../assets/${name}`, get = async e => { const r = await fetch(new URL(`${u}.${e}?v=10`, import.meta.url)); if (!r.ok) throw new Error(`${name}.${e} ${r.status}`); return r; };
   const [bin, img] = await Promise.all([get('bin').then(r => r.arrayBuffer()), get('webp').then(r => r.blob()).then(picture)]);
   const hl = new DataView(bin).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, hl))), n = h.n; let o = 4 + hl;
   const take = (A, k) => { const a = new A(bin, o, k); o += a.byteLength; return a; };

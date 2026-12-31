@@ -1,11 +1,12 @@
 // お手本の動き、よくある動き、見くらべの再生
-import { CFG } from './config.js?v=9';
-import { solve, clamp } from './body.js?v=9';
-import { Game, guidePoint } from './game.js?v=9';
+import { CFG } from './config.js?v=10';
+import { solve, clamp } from './body.js?v=10';
+import { Game, guidePoint } from './game.js?v=10';
 
 // 人の代わりに操作する。fault を渡すと、よくある動きをわざとする
 export function pilot(g) {
   const st = g.st, h = g.pt / g.sp.hold, tuck = g.up2, F = g.fault;
+  if (st === 'ready' && g.ei && g.down) { g.release(); return; }
   if (g.el === 'bridge') {
     const at = u => guidePoint(clamp(u), 'bridge');
     if (st === 'ready') g.press(...at(0), .5); else if (st === 'lift') g.move(...at(g.pt / 2.2), .5); else if (st === 'down' && g.down) { g.move(...at(1 - g.pt / 2.2), .5); if (g.bs < .02) g.release(); }

@@ -1,6 +1,6 @@
 // 倒立ブリッジとマカコの形。形も時間も、こちらで計算して決めた目安で、実測ではない
-import { CFG } from './config.js?v=9';
-import { solve, track, arch, mix, clamp, ease, lerp, hipFromWrist, hipFromAnkle, POSE as K, L } from './body.js?v=9';
+import { CFG } from './config.js?v=10';
+import { solve, track, arch, mix, clamp, ease, lerp, hipFromWrist, hipFromAnkle, POSE as K, L } from './body.js?v=10';
 
 // 倒立ブリッジの前半。手を着く所を 0、進む向きを前とする：[腰x, 腰y, 骨盤, 反り, 股, 膝, 腕, 肘, 首, 足先, 前後の開き]
 const KICK = [[0, [-.96, .92, 0, 0, 0, 3, 168, 3, 2, 0, 0]], [.3, [-.7, .8, -26, 0, 18, 28, 168, 3, 6, 0, 32]], [.58, [-.44, .88, -92, 0, 44, 12, 172, 4, 14, -20, 48]], [.8, [-.16, 1.02, -152, 2, 22, 4, 177, 3, 18, -100, 34]], [1, [0, 1.09, -180, 2, 0, 2, 178, 2, 16, -150, 0]]];
@@ -12,6 +12,12 @@ export function kickOver(u, x) {
   if (u < 1) { const r = track(KICK, u), q = r.slice(2, 10), w = hipFromWrist(q, [x, L.wrist]), k = ease((u - .72) / .28); return [q, [lerp(x + r[0], w[0], k), lerp(r[1], w[1], k)], r[10]]; }
   const q = track(OVER, u - 1); return [q, hipFromWrist(q, [x, L.wrist]), 0];
 }
+
+// 技をつなぐ時。ブリッジから起き上がった形と、足の場所（手を着く所を 0、進む向きを前とする）
+const UPQ = KICK[0][1].slice(2, 10), RISE = [[0, END], [.35, [-318, 74, -12, 62, 188, 4, 24, -360]], [.7, [-346, 38, 2, 38, 178, 4, 14, -360]], [1, UPQ.map((v, i) => i === 0 || i === 7 ? v - 360 : v)]];
+const footAt = u => { const [q, h] = kickOver(u, 0); return solve(q, h).an[0]; };
+export const FEET = [footAt(0), footAt(2)], STAND0 = UPQ;
+export const riseUp = u => track(RISE, u);
 
 // マカコ。後ろに片手を着いてしゃがみ、低く回って、もう片方の手を着く：[肩x, 肩y, 骨盤, 反り, 股, 膝, 腕, 肘, 首, 足先, 前後の開き]
 const M = CFG.macaco, SQ = [42, 4, 86, 126, -40, 10, 6, 0];

@@ -1,8 +1,8 @@
-import { CFG } from './config.js?v=9';
-import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=9';
+import { CFG } from './config.js?v=10';
+import { POSE as K, solve, com, inertia, hipFromAnkle, hipFromWrist, ankleAt, track, mix, lerp, clamp, ease, arch, L } from './body.js?v=10';
 
 const D = Math.PI / 180, HEEL = -0.06, TOE = L.toe;
-import { kickOver, squatDown, macaco, hands, onFloor, PLACE } from './more.js?v=9';
+import { kickOver, squatDown, macaco, hands, onFloor, PLACE, FEET, STAND0, riseUp } from './more.js?v=10';
 
 const B = CFG.bridge, W = CFG.kick, C = CFG.macaco, GUIDE = { bridge: B.guide, kick: W.guide, macaco: C.guide }, guideOf = el => GUIDE[el] || CFG.guide;
 const Y = CFG.layout, O = CFG.round;
@@ -19,6 +19,7 @@ export const UP = ['tuck', 'layout', 'twist'];
 // ロンダートの前半。手を着く所を 0 とした、進む向きを前とする形：[腰x, 腰y, 骨盤, 反り, 股, 膝, 腕, 肘, 首, 足先, 前後の開き, 左右の開き]
 const RIN = [[0, [-.96, .92, 0, 0, 0, 3, 168, 3, 2, 0, 0, 0]], [.36, [-.66, .82, -24, 0, 16, 26, 168, 3, 6, 0, 32, 0]], [.7, [-.44, .9, -88, 0, 46, 12, 172, 4, 14, -20, 52, 0]], [1, [-.2, 1.0, -148, 4, 34, 5, 176, 4, 18, -60, 62, 12]], [1.5, [0, 1.1, -178, 4, -2, 3, 178, 2, 14, -85, 22, 34]]];
 const U = CFG.tuck, g0 = 9.8;
+const F0 = W.x - FEET[0], F2 = W.x - FEET[1]; // 倒立ブリッジの、始めと終わりの足の場所
 const posed = q => solve([0, ...q.slice(1)], [0, 0]);
 const I_RISE = inertia(posed(K.rise2)), I_TUCK = inertia(posed(K.tuck)), I_OPEN = inertia(posed(K.open));
 
@@ -53,9 +54,13 @@ export class Game {
   }
   // 着地したまま、次の動きの長押しに入る
   next() {
-    const foot = this.lx - CFG.step, q = this.q.slice(), hip = [this.hip[0] - foot, this.hip[1]], { t, flat, f, hist, auto } = this;
+    const kick = this.seq[this.ei + 1] === 'kick', foot = this.lx - CFG.step - (kick ? F0 : 0), q = this.q.slice(), hip = [this.hip[0] - foot, this.hip[1]], { t, flat, f, hist, auto } = this;
     for (const i of [0, 7]) if (q[i] > 180) q[i] -= 360;
-    this.all.push(this.res); this.ei++; this.ox += foot; this.start(); Object.assign(this, { q, hip, linked: q.slice(), t, flat, f, hist, auto, down: true }); this.pose(); this.on('element', this.ei); this.go('hold');
+    this.all.push(this.res); this.ei++; this.ox += foot; this.start(); Object.assign(this, { q, hip, tw: null, linked: q.slice(), t, flat, f, hist, auto, down: true }); this.pose(); this.on('element', this.ei); this.go(kick ? 'turn' : this.el === 'macaco' ? 'msq' : 'hold');
+  }
+  // ブリッジから起き上がった後。立った形から、次の技を始める
+  after() {
+    const { t, auto, f, down } = this; this.all.push(this.res); this.ei++; this.ox += F2 - (this.el === 'kick' ? F0 : 0); this.start(); Object.assign(this, { t, auto, f, down, linked: null }); this.on('element', this.ei); this.go('ready'); this.cut = true;
   }
   start() {
     this.st = 'ready'; this.pt = 0; this.tw = null; this.split = this.spread = 0; this.hw = 0; this.twIn = 0; this.lead = null; this.dev = 0; this.spinAt = null; this.spinA = 0;
@@ -349,7 +354,8 @@ export class Game {
     this.step(dt, sp);
     if (this.ox !== ox) { ph = [ph[0] - this.ox + ox, ph[1]]; pq = pq.map((v, i) => (i === 0 || i === 7) && v > 180 ? v - 360 : v); } // 次の技へつながった。座標の原点が動いた分を直す
     const [q, hip] = this.target();
-    if (this.smooth) { // 場面が変わっても、体が飛ばないようにつなぐ
+    if (this.cut) { this.cut = false; this.oq = q.map(() => 0); this.oh = [0, 0]; } // 形は同じで、座標の取り方だけが変わる
+    else if (this.smooth) { // 場面が変わっても、体が飛ばないようにつなぐ
       this.oq = pq.map((v, i) => v - q[i]); this.oh = [ph[0] - hip[0], ph[1] - hip[1]];
     } else {
       const d = Math.exp(-dt / clamp(0.035 * sp.slow, 0.03, 0.12));
@@ -358,7 +364,7 @@ export class Game {
     this.q = q.map((v, i) => v + this.oq[i]);
     this.hip = [hip[0] + this.oh[0], hip[1] + this.oh[1]];
     if (this.hw && this.st !== 'support' && this.st !== 'rin') this.hw = Math.max(0, this.hw - dt * 9 / sp.slow);
-    const wantFlat = this.el === 'bridge' || this.st === 'support' || this.st === 'wait' || (this.el === 'kick' && (this.st === 'done' || this.bu > .8)) || (this.st === 'rin' && this.p > .85) ? 1 : 0;
+    const wantFlat = this.el === 'bridge' || this.st === 'support' || this.st === 'wait' || (this.el === 'kick' && (this.st === 'done' || (this.bu > .8 && this.st !== 'rise'))) || (this.st === 'rin' && this.p > .85) ? 1 : 0;
     this.flat += (wantFlat - this.flat) * (1 - Math.exp(-dt * 14));
     this.assist += ((this.near ? 1 : 0) - this.assist) * (1 - Math.exp(-dt * 9));
     this.pose();
@@ -405,7 +411,9 @@ export class Game {
         break;
       }
       case 'stay':
-        this.wait2 = clamp(this.pt / B.hold); if (this.res.stay || this.pt >= B.hold) { this.judge('stay', true); if (this.pt > .7) this.finish(); } break;
+        this.wait2 = clamp(this.pt / B.hold); if (this.res.stay || this.pt >= B.hold) { this.judge('stay', true); if (this.pt > .7) this.more ? this.go('rise') : this.finish(); } break;
+      case 'turn': if (this.pt >= W.turn) { this.go('ready'); this.cut = true; } break;
+      case 'rise': if (this.pt >= W.rise + (this.seq[this.ei + 1] === 'kick' ? 0 : W.turn * .8)) this.after(); break;
       case 'msq':
         this.bu = clamp(this.pt / sp.hold / C.squat); if (this.bu > .9 && !this.twIn) { this.twIn = 1; this.on('hands'); }
         if (this.pt >= sp.hold * C.sit) { this.judge('squat', true); this.judge('kick', false, 2, 'o_late'); this.go('sit'); } break;
@@ -498,10 +506,17 @@ export class Game {
   target() {
     const sp = this.sp, stand = [0, L.ankle];
     if (this.el === 'bridge') { const e = this.arch, d = e < .9 ? clamp((.95 - e) * 1.1, 0, .35) : 0, b = Math.sin(this.t * 1.8) * .006 * (1 - this.bu); const r = arch(clamp(this.bu * (1 - d) + b), B, clamp((e - 1.1) * 40, 0, 12)); return r; }
+    if (this.st === 'turn') { // 立ち上がりながら、半分だけ向きを変える
+      const u = this.pt / W.turn, q = mix(this.q0, STAND0, ease(u / .6)); this.hw = 0; this.split = 0; this.tw = { v: 1, x: F0, a: 180 * ease((u - .25) / .75) }; return [q, hipFromAnkle(q, [F0, L.ankle])];
+    }
+    if (this.st === 'rise') {
+      const u = this.pt / W.rise, k = (this.pt - W.rise) / W.turn / .8, q = u < 1 ? riseUp(u) : STAND0.slice(), x = u < 1 ? this.lx : F2; this.hw = 1 - clamp(this.pt / .3); this.split = 0;
+      if (u >= 1) { this.oq = this.oq.map(() => 0); this.oh = [0, 0]; } this.tw = { v: 1, x, a: 180 + 180 * ease(k) }; return [q, hipFromAnkle(q, [2 * x - F2, L.ankle])];
+    }
     if (this.el === 'kick') { this.hw = this.st === 'ready' ? 0 : this.st === 'kick' ? this.hw : 1; this.hands = [[0, 0, -.19], [0, 0, .19]]; const r = this.overPose(this.bu); if (this.st === 'ready') r[0][6] += Math.sin(this.t * 2); return r; }
     if (this.el === 'macaco' && ['msq', 'mair'].includes(this.st)) {
       const w = hands(this.st, this.st === 'msq' ? this.bu : this.p); this.hands = [[PLACE.two[0] - this.lx, 0, PLACE.two[1], w[1]], [PLACE.one[0] - this.lx, 0, PLACE.one[1], w[0]]]; this.hw = 1;
-      if (this.st === 'msq') return squatDown(this.bu); this.oq = this.oq.map(() => 0); this.oh = [0, 0]; const [q, hip, split] = macaco(this.p, this.q0, this.h0); this.split = split; return [q, hip];
+      if (this.st === 'msq') { const r = squatDown(this.bu); if (!this.linked) return r; const q = mix(this.linked, r[0], ease(this.bu)); return [q, hipFromAnkle(q, [0, L.ankle])]; } this.oq = this.oq.map(() => 0); this.oh = [0, 0]; const [q, hip, split] = macaco(this.p, this.q0, this.h0); this.split = split; return [q, hip];
     }
     if (this.el === 'macaco') { this.hw = 0; if (this.st !== 'done') this.split *= .8; }
     switch (this.st) {
